@@ -124,18 +124,41 @@ fun attendancePercentage(presentDays: Int, elapsedDays: Int): Int {
 
 /** Bobot resmi tiap komponen penilaian tri-partit (lihat mockup evaluasi). */
 const val WEIGHT_MENTOR = 0.50
-const val WEIGHT_SUPERVISOR = 0.30
+/** Bobot prodi 30%: komponen = nilai mentor bila finalized (Tafsir 1). */
+const val WEIGHT_PRODI = 0.30
+/** Alias legacy: supervisorScore dulu menempati slot 30% dospem. */
+const val WEIGHT_SUPERVISOR = WEIGHT_PRODI
 const val WEIGHT_ATTENDANCE = 0.20
 
 /**
- * Rata-rata akhir tertimbang: 50% pembimbing lapangan + 30% dosen
- * pembimbing + 20% presensi & logbook. Dibulatkan 2 desimal.
+ * Rata-rata akhir tertimbang: 50% pembimbing lapangan + 30% prodi
+ * (Tafsir 1) + 20% presensi & logbook sistem. Dibulatkan 2 desimal.
  */
 fun weightedTotal(mentor: Double, supervisor: Double, attendance: Double): Double {
     val total = mentor * WEIGHT_MENTOR +
         supervisor * WEIGHT_SUPERVISOR +
         attendance * WEIGHT_ATTENDANCE
     return kotlin.math.round(total * 100) / 100.0
+}
+
+/**
+ * Komponen prodi 30% (Tafsir 1, tanpa input angka): = nilai mentor bila
+ * evaluasi sudah `finalized` (disetujui prodi), 0 bila belum.
+ */
+fun prodiApprovedScore(evaluation: Evaluation?): Double {
+    if (evaluation == null) return 0.0
+    return if (evaluation.status == Evaluation.STATUS_FINALIZED) evaluation.mentorScore else 0.0
+}
+
+/**
+ * Skor sistem Presensi & Logbook (20%, otomatis): rata-rata persen absen
+ * masuk valid (radius) dan persen kepatuhan logbook harian.
+ * @return 0..100 (double agar presisi total 2 desimal tetap terjaga).
+ */
+fun systemAttendanceScore(validPercent: Int, logbookDays: Int, totalDays: Int): Double {
+    val logbookPercent = if (totalDays <= 0) 0.0
+    else (logbookDays.coerceAtLeast(0).toDouble() * 100.0 / totalDays).coerceIn(0.0, 100.0)
+    return (validPercent.coerceIn(0, 100).toDouble() + logbookPercent) / 2.0
 }
 
 /** Grade huruf dari skor 0-100 (batas mengikuti pola mockup evaluasi). */
@@ -217,29 +240,29 @@ fun Company.activeDays(): List<String> {
     return DAY_ORDER.filter { workSchedule[it]?.isActive == true }
 }
 
-/** Ringkasan jadwal untuk kartu mahasiswa, mis. "Senin - Jumat • 08:00–17:00". */
+/** Ringkasan jadwal untuk kartu mahasiswa, mis. "Senin sampai Jumat • 08:00 sampai 17:00". */
 fun Company.scheduleSummary(): String {
     val active = workSchedule.filterValues { it.isActive }
     if (active.isEmpty()) {
         val days = activeDays().joinToString(", ").ifBlank { "-" }
-        return "$days • ${startTime.ifBlank { "-" }}–${endTime.ifBlank { "-" }}"
+        return "$days • ${startTime.ifBlank { "-" }} sampai ${endTime.ifBlank { "-" }}"
     }
     val orderedDays = DAY_ORDER.filter { active.containsKey(it) }
     val dayLabel = orderedDays.collapseDayRange()
     // Jam umum = jam yang paling sering dipakai; fallback jam hari aktif pertama.
-    val times = active.values.map { it.start.ifBlank { "-" } + "–" + it.end.ifBlank { "-" } }
+    val times = active.values.map { it.start.ifBlank { "-" } + " sampai " + it.end.ifBlank { "-" } }
     val commonTime = times.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
         ?: times.firstOrNull().orEmpty()
     return "$dayLabel • $commonTime"
 }
 
-/** "Senin, Selasa, Rabu" -> "Senin - Rabu"; non-berurutan tetap koma. */
+/** "Senin, Selasa, Rabu" -> "Senin sampai Rabu"; non-berurutan tetap koma. */
 private fun List<String>.collapseDayRange(): String {
     if (isEmpty()) return "-"
     if (size == 1) return first()
     val idx = map { DAY_ORDER.indexOf(it) }.sorted()
     val contiguous = idx.zipWithNext().all { (a, b) -> b == a + 1 }
-    return if (contiguous) "${DAY_ORDER[idx.first()]} - ${DAY_ORDER[idx.last()]}"
+    return if (contiguous) "${DAY_ORDER[idx.first()]} sampai ${DAY_ORDER[idx.last()]}"
     else joinToString(", ")
 }
 
@@ -353,6 +376,8 @@ data class Evaluation(
     val competencyScores: Map<String, Double> = emptyMap(),
     /** Catatan umum mentor untuk peserta. */
     val mentorNotes: String = "",
+    /** Alasan pengembalian dari prodi (tampil di kartu mentor bila dikembalikan). */
+    val prodiNotes: String = "",
 ) {
     companion object {
         const val COLLECTION = "evaluations"

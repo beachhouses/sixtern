@@ -15,6 +15,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.activeDays
 import com.example.sixtern.data.model.countWorkdays
+import com.example.sixtern.data.model.prodiApprovedScore
+import com.example.sixtern.data.model.systemAttendanceScore
+import com.example.sixtern.data.model.weightedTotal
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import kotlinx.coroutines.launch
@@ -144,11 +147,21 @@ class EvaluationViewModel(
             y += 28f
             canvas.drawText("Pembimbing lapangan: ${evaluation.mentorScore}", 40f, y, bodyPaint)
             y += 24f
-            canvas.drawText("Dosen pembimbing: ${evaluation.supervisorScore}", 40f, y, bodyPaint)
+            canvas.drawText("Penilaian prodi: ${prodiApprovedScore(evaluation)}", 40f, y, bodyPaint)
             y += 24f
-            canvas.drawText("Presensi dan logbook: ${evaluation.attendanceLogbookScore}", 40f, y, bodyPaint)
+            val digestNow = _digest.value
+            val attendanceNow = systemAttendanceScore(
+                digestNow?.validPercent ?: 0,
+                digestNow?.logbookDays ?: 0,
+                digestNow?.totalDays ?: 0
+            )
+            canvas.drawText("Presensi dan logbook: $attendanceNow", 40f, y, bodyPaint)
             y += 24f
-            canvas.drawText("Total: ${evaluation.totalScore}", 40f, y, bodyPaint)
+            val totalNow = if (evaluation.totalScore > 0) evaluation.totalScore
+            else weightedTotal(
+                evaluation.mentorScore, prodiApprovedScore(evaluation), attendanceNow
+            )
+            canvas.drawText("Total: $totalNow", 40f, y, bodyPaint)
             document.finishPage(page)
             val fileName = "transkrip-sixtern-${System.currentTimeMillis()}.pdf"
             val output = openOutput(context, fileName)

@@ -106,7 +106,7 @@ class ApplicantDetailViewModel(
     ) {
         val score = scoreText.trim().replace(',', '.').toDoubleOrNull()
         if (score == null || score !in 0.0..100.0) {
-            _result.value = "Nilai mentor harus angka 0–100"
+            _result.value = "Nilai mentor harus angka 0 sampai 100"
             return
         }
         viewModelScope.launch {
@@ -542,6 +542,17 @@ class ApplicantDetailActivity : AppCompatActivity() {
         buildCompetencyRows()
         if (eval.mentorNotes.isNotBlank()) {
             binding.mentorNotesInput.setText(eval.mentorNotes)
+        }
+        // Alasan pengembalian prodi: tampil bila ada + belum finalized.
+        if (eval.prodiNotes.isNotBlank() &&
+            eval.status != com.example.sixtern.data.model.Evaluation.STATUS_FINALIZED
+        ) {
+            binding.prodiReturnNote.visibility = View.VISIBLE
+            binding.prodiReturnNote.text = getString(
+                R.string.mentor_eval_returned, eval.prodiNotes
+            )
+        } else {
+            binding.prodiReturnNote.visibility = View.GONE
         }
     }
 

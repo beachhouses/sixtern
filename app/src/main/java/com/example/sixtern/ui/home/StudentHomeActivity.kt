@@ -303,7 +303,7 @@ class StudentHomeActivity : AppCompatActivity() {
         val user = state.user
         binding.avatarText.text = user.name.firstOrNull()?.uppercase() ?: "S"
         binding.nimText.text = user.nim ?: "-"
-        binding.universityText.text = user.university + " - " + user.major
+        binding.universityText.text = user.university + ", " + user.major
         renderInternshipProgress(user)
         if (state.hasCompany) {
             // MODE 1: sudah magang -> dashboard penuh.
@@ -376,7 +376,7 @@ class StudentHomeActivity : AppCompatActivity() {
         val company = state.company
         if (company != null) {
             binding.companyText.text = company.name
-            binding.scheduleText.text = company.startTime + " - " + company.endTime
+            binding.scheduleText.text = company.startTime + " sampai " + company.endTime
         } else {
             binding.companyText.text = getString(R.string.no_company)
             binding.scheduleText.text = "-"
@@ -398,8 +398,8 @@ class StudentHomeActivity : AppCompatActivity() {
         val inTime = state.todayCheckIn?.timestamp?.toDate()?.let { timeFmt.format(it) }
         val outTime = state.todayCheckOut?.timestamp?.toDate()?.let { timeFmt.format(it) }
         binding.todayTimesText.text = when {
-            inTime != null && outTime != null -> "$inTime - $outTime"
-            inTime != null -> "$inTime - -"
+            inTime != null && outTime != null -> "$inTime sampai $outTime"
+            inTime != null -> inTime
             else -> getString(R.string.attendance_not_yet)
         }
 

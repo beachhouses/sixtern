@@ -3,7 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
-    android:background="@drawable/bg_login_input"
+    android:background="@drawable/bg_home_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -20,7 +23,7 @@
             android:background="@drawable/bg_icon_circle"
             android:gravity="center"
             android:text="M"
-            android:textColor="@color/sixtern_purple_deep"
+            android:textColor="@color/login_button"
             android:textSize="18sp"
             android:textStyle="bold" />
 

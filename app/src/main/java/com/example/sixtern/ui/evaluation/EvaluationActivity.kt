@@ -10,7 +10,8 @@ import com.example.sixtern.R
 import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.gradeOf
 import com.example.sixtern.data.model.predicateOf
-import com.example.sixtern.data.model.weightedTotal
+import com.example.sixtern.data.model.prodiApprovedScore
+import com.example.sixtern.data.model.systemAttendanceScore
 import com.example.sixtern.databinding.ActivityEvaluationBinding
 import com.example.sixtern.util.setupPullToRefresh
 import com.example.sixtern.ui.auth.LoginActivity
@@ -50,9 +51,6 @@ class EvaluationActivity : AppCompatActivity() {
             }
         }
         binding.downloadButton.setOnClickListener { viewModel.downloadPdf(this) }
-        binding.submitButton.setOnClickListener {
-            Toast.makeText(this, "Dokumen dikirim ke prodi", Toast.LENGTH_SHORT).show()
-        }
         binding.swipeRefresh.setupPullToRefresh {
             if (uid.isNotBlank()) viewModel.load(uid)
             else binding.swipeRefresh.isRefreshing = false
@@ -62,7 +60,9 @@ class EvaluationActivity : AppCompatActivity() {
     /**
      * Render layar ala mockup evaluasi: kartu ringkasan (rata-rata, grade,
      * predikat, SKS, ambang batas) + 3 kartu tri-partit.
-     * Skor dari Firestore; total 50/30/20 dari komponennya bila tersimpan 0.
+     * Total = 50% mentor + 30% prodi (Tafsir 1: nilai mentor bila finalized,
+     * 0 bila belum) + 20% sistem presensi/logbook dari digest, kecuali
+     * `totalScore` tersimpan manual (> 0) dipakai apa adanya (legacy).
      */
     private fun renderEvaluation() {
         val evaluation = viewModel.evaluation.value
@@ -82,11 +82,16 @@ class EvaluationActivity : AppCompatActivity() {
         binding.supervisorCard.visibility = View.VISIBLE
         binding.attendanceCard.visibility = View.VISIBLE
 
+        val digest = viewModel.digest.value
         val mentor = evaluation.mentorScore
-        val supervisor = evaluation.supervisorScore
-        val attendance = evaluation.attendanceLogbookScore
+        val prodi = prodiApprovedScore(evaluation)
+        val attendance = systemAttendanceScore(
+            digest?.validPercent ?: 0,
+            digest?.logbookDays ?: 0,
+            digest?.totalDays ?: 0
+        )
         val total = if (evaluation.totalScore > 0) evaluation.totalScore
-            else weightedTotal(mentor, supervisor, attendance)
+            else com.example.sixtern.data.model.weightedTotal(mentor, prodi, attendance)
         binding.totalText.text = formatScore(total, decimals = 2)
         binding.gradeText.text = getString(R.string.eval_grade_label, gradeOf(total))
         binding.predicateText.text = predicateOf(total)
@@ -129,16 +134,28 @@ class EvaluationActivity : AppCompatActivity() {
         binding.mentorBullet3.text = getString(R.string.eval_bullet_mentor_3)
         renderMentorExtras(evaluation)
 
-        binding.supervisorScoreValue.text = formatScore(supervisor)
-        binding.supervisorGradeText.text =
-            getString(R.string.eval_grade_small, gradeOf(supervisor))
-        binding.supervisorBullet1.text = getString(R.string.eval_bullet_supervisor_1)
-        binding.supervisorBullet2.text = getString(R.string.eval_bullet_supervisor_2)
+        // Kartu prodi: TANPA grade. Skor = nilai mentor bila finalized, "-" bila belum.
+        binding.supervisorBullet2Row.visibility = View.GONE
+        if (evaluation.status == Evaluation.STATUS_FINALIZED) {
+            binding.supervisorScoreValue.text = formatScore(prodi)
+            binding.supervisorBullet1.text = getString(R.string.eval_prodi_approved)
+        } else {
+            binding.supervisorScoreValue.text = "-"
+            binding.supervisorBullet1.text = getString(
+                if (evaluation.status == Evaluation.STATUS_SUBMITTED) R.string.eval_prodi_waiting
+                else R.string.eval_prodi_draft
+            )
+            if (evaluation.prodiNotes.isNotBlank()) {
+                binding.supervisorBullet2Row.visibility = View.VISIBLE
+                binding.supervisorBullet2.text = getString(
+                    R.string.eval_prodi_returned, evaluation.prodiNotes
+                )
+            }
+        }
 
         binding.attendanceScoreValue.text = formatScore(attendance)
         binding.attendanceGradeText.text =
             getString(R.string.eval_grade_small, gradeOf(attendance))
-        val digest = viewModel.digest.value
         binding.attendanceBullet1.text = getString(
             R.string.eval_bullet_attendance_1, digest?.validPercent ?: 0
         )

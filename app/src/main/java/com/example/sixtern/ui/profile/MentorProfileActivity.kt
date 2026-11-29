@@ -341,7 +341,7 @@ class MentorProfileActivity : AppCompatActivity() {
             val v = scheduleViews[row.day] ?: return@forEach
             v.startBtn.text = row.start.ifBlank { getString(R.string.start_time_hint) }
             v.endBtn.text = row.end.ifBlank { getString(R.string.end_time_hint) }
-            v.status.text = if (row.isOff) getString(R.string.schedule_day_off) else row.run { "$start-" + end }
+            v.status.text = if (row.isOff) getString(R.string.schedule_day_off) else row.run { "$start sampai " + end }
             v.status.setTextColor(
                 getColor(if (row.isOff) R.color.login_text_secondary else R.color.sixtern_success_green)
             )
