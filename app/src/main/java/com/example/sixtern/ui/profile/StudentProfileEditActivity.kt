@@ -98,7 +98,7 @@ class StudentProfileEditActivity : AppCompatActivity() {
 
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         viewModel.message.observe(this) { msg ->
             if (msg != null) {

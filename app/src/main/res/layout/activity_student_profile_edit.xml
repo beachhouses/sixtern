@@ -7,41 +7,10 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Toolbar statis: tetap di atas saat konten di-scroll -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@drawable/bg_header_shadow"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="16dp">
-
-        <ImageButton
-            android:id="@+id/backButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/back"
-            android:src="@drawable/ic_nav_home"
-            app:tint="@color/login_text_primary" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/student_profile_edit_title"
-            android:textColor="@color/login_text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <ProgressBar
-            android:id="@+id/loadingIndicator"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:visibility="gone" />
-    </LinearLayout>
+    <!-- Header standar layar detail (statis, include back) -->
+    <include
+        android:id="@+id/header"
+        layout="@layout/view_header_back" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -55,10 +24,28 @@
             android:orientation="vertical"
             android:padding="20dp">
 
+            <!-- Judul halaman (gaya heading standar) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/student_profile_edit_title"
+                android:textColor="@color/login_text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/loadingIndicator"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:visibility="gone" />
+
             <!-- Kartu identitas diri -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:background="@drawable/bg_login_card"
                 android:elevation="2dp"
                 android:orientation="vertical"

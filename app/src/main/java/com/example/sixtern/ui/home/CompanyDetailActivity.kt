@@ -83,7 +83,7 @@ class CompanyDetailActivity : AppCompatActivity() {
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         val companyId = intent.getStringExtra(EXTRA_COMPANY_ID).orEmpty()
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         viewModel.state.observe(this) { state ->
             when (state) {

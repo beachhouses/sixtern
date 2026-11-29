@@ -7,20 +7,8 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Header statis: judul Notifikasi (tetap di atas saat konten di-scroll) -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_header_shadow"
-        android:elevation="4dp"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="12dp"
-        android:text="@string/student_notif_title"
-        android:textColor="@color/login_text_primary"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+    <!-- Header standar semua screen (statis, include) -->
+    <include layout="@layout/view_header" />
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"

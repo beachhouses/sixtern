@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Header statis semua screen: putih solid + bayangan gradasi bawah (efek 3D).
-     Dipasang DI LUAR ScrollView agar tidak ikut ke-scroll.
-     background ini + android:elevation="4dp" pada container header. -->
+<!-- Header standar semua screen: putih solid + band bayangan navy transparan
+     menempel di tepi bawah (efek 3D). Dipakai lewat include view_header /
+     view_header_back, selalu dipasang DI LUAR ScrollView/SwipeRefreshLayout
+     agar header tetap diam saat konten di-scroll. Elevation 4dp di dalam
+     include menambah shadow Material asli di bawah header. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dasar putih penuh -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/login_bg" />
         </shape>
     </item>
-    <item android:bottom="6dp">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/login_bg" />
-        </shape>
-    </item>
+    <!-- Band bayangan 6dp di tepi bawah, memudar ke bawah -->
     <item
-        android:top="64dp"
-        android:bottom="0dp">
+        android:gravity="bottom"
+        android:height="6dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:endColor="#0000236F"
-                android:startColor="#3300236F" />
+                android:startColor="#2600236F"
+                android:endColor="#0000236F" />
         </shape>
     </item>
 </layer-list>
