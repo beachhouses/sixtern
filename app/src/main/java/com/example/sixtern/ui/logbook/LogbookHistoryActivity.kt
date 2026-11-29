@@ -174,7 +174,7 @@ class LogbookHistoryActivity : AppCompatActivity() {
         // Mentor yang membuka dari detail peserta boleh lompat ke review.
         val fromMentor = intent.getBooleanExtra(EXTRA_FROM_MENTOR, false)
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         adapter = LogbookHistoryAdapter()
         binding.historyRecycler.layoutManager = LinearLayoutManager(this)

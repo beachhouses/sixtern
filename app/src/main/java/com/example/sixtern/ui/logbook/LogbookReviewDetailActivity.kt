@@ -108,7 +108,7 @@ class LogbookReviewDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         logbookId = intent.getStringExtra(EXTRA_LOGBOOK_ID).orEmpty()
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         binding.approveButton.setOnClickListener { confirmApprove() }
         binding.reviseButton.setOnClickListener { confirmRevise() }

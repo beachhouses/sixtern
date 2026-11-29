@@ -341,7 +341,7 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
             MODE_EVALUATION -> getString(R.string.prodi_detail_eval_title)
             else -> getString(R.string.prodi_detail_account_title)
         }
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
         binding.acceptButton.setOnClickListener { onAccept() }
         binding.rejectButton.setOnClickListener { onReject() }
         binding.letterButton.setOnClickListener { openLetter() }

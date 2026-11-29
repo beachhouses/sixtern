@@ -56,7 +56,7 @@ class LogbookFormActivity : AppCompatActivity() {
 
         viewModel.init(uid, companyId)
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         // Toolbar format ala Word: format teks TERPILIH secara langsung
         // (langsung terlihat tebal/miring/warna di kolom input).

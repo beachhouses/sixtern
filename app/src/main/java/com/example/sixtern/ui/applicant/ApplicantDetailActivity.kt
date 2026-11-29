@@ -177,7 +177,7 @@ class ApplicantDetailActivity : AppCompatActivity() {
 
         val applicantUid = intent.getStringExtra(EXTRA_APPLICANT_UID).orEmpty()
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         // Pull-to-refresh: muat ulang profil peserta.
         binding.swipeRefresh.setupPullToRefresh {

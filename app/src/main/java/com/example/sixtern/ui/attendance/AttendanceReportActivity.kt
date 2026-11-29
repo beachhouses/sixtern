@@ -173,7 +173,7 @@ class AttendanceReportActivity : AppCompatActivity() {
         binding.reportTitle.text = getString(R.string.attendance_report_title)
         binding.reportStudentName.text = studentName.ifBlank { "-" }
 
-        binding.backButton.setOnClickListener { finish() }
+        binding.header.backButton.setOnClickListener { finish() }
 
         binding.swipeRefresh.setColorSchemeResources(R.color.login_button, R.color.sixtern_success_green)
         binding.swipeRefresh.setOnRefreshListener {
