@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="-"
-                android:textColor="@color/sixtern_green"
+                android:textColor="@color/sixtern_success_green"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -8,6 +8,9 @@ import com.example.sixtern.data.model.Attendance
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.SixternUser
+import com.example.sixtern.data.model.activeDays
+import com.example.sixtern.data.model.attendancePercentage
+import com.example.sixtern.data.model.countWorkdays
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.data.repository.RadiusChecker
@@ -35,7 +38,12 @@ sealed class HomeUiState {
         /** Absensi pulang hari ini (null = belum absen pulang). */
         val todayCheckOut: Attendance? = null,
         /** True bila sudah ada logbook yang dibuat hari ini. */
-        val logbookDoneToday: Boolean = false
+        val logbookDoneToday: Boolean = false,
+        /**
+         * Persentase kehadiran (0-100) untuk kartu statistik tengah.
+         * Null bila periode magang belum ada sehingga tidak bisa dihitung.
+         */
+        val attendancePercent: Int? = null
     ) : HomeUiState() {
         // Dashboard penuh hanya tampil jika pengajuan sudah DITERIMA oleh mentor.
         // Status pending/rejected -> mode 2 (daftar perusahaan) tetap tampil.
@@ -76,6 +84,15 @@ class StudentHomeViewModel(
 
     private var userObserveJob: Job? = null
     private var logbookObserveJob: Job? = null
+
+    /**
+     * Lokasi GPS yang tiba sebelum data beranda selesai dimuat.
+     * Disimpan sementara agar tidak hilang, lalu diterapkan saat
+     * state Loaded diterbitkan (perbaikan bug radius "memeriksa..."
+     * saat pertama buka beranda).
+     */
+    private var pendingLat: Double? = null
+    private var pendingLng: Double? = null
 
     /** Status terakhir yang diamati listener — untuk mendeteksi perubahan. */
     private var lastObservedStatus: String? = null
@@ -144,6 +161,14 @@ class StudentHomeViewModel(
 
     private val _attendanceResult = MutableLiveData<Attendance?>()
     val attendanceResult: LiveData<Attendance?> = _attendanceResult
+
+    /** True selama proses simpan absen berjalan — tombol Masuk/Pulang terkunci + teks loading. */
+    private val _isRecordingAttendance = MutableLiveData(false)
+    val isRecordingAttendance: LiveData<Boolean> = _isRecordingAttendance
+
+    /** Pesan error saat simpan absen gagal (toast), null = tidak ada. */
+    private val _attendanceError = MutableLiveData<String?>(null)
+    val attendanceError: LiveData<String?> = _attendanceError
 
     fun load(uid: String, forceServer: Boolean = false) {
         _state.value = HomeUiState.Loading
@@ -221,6 +246,45 @@ class StudentHomeViewModel(
             } catch (e: Exception) {
                 null to null
             }
+            // Persentase kehadiran: hari unik absen masuk valid / hari KERJA
+            // perusahaan yang sudah berjalan. Perusahaan Senin-Jumat hanya
+            // membagi dengan hari aktifnya (Sabtu/Minggu tidak dihitung),
+            // sehingga 0% murni berarti belum ada kehadiran tercatat.
+            // Query riwayat boleh gagal sebagian -> persen null ("-").
+            var attendancePercent: Int? = null
+            val activeWorkdays: List<String> =
+                company?.activeDays().orEmpty()
+            val (elapsedWorkdays, _) = if (activeWorkdays.isNotEmpty()) {
+                countWorkdays(
+                    user.internshipStartDate, user.internshipEndDate, activeWorkdays
+                )
+            } else {
+                0 to 0
+            }
+            // Fallback: jadwal perusahaan belum ada -> pakai hari kalender lama.
+            val (elapsedDays, _, _) = SixternUser.internshipProgress(
+                user.internshipStartDate, user.internshipEndDate
+            )
+            val denominator = if (activeWorkdays.isNotEmpty()) elapsedWorkdays else elapsedDays
+            if (denominator > 0) {
+                try {
+                    val history = internshipRepository.getAttendanceByStudent(uid)
+                    val presentDays = history
+                        .filter { it.type == Attendance.TYPE_IN && it.isValid }
+                        .mapNotNull { it.timestamp?.toDate() }
+                        .map { date ->
+                            val cal = java.util.Calendar.getInstance().apply { time = date }
+                            val y = cal.get(java.util.Calendar.YEAR)
+                            val d = cal.get(java.util.Calendar.DAY_OF_YEAR)
+                            y to d
+                        }
+                        .toSet()
+                        .size
+                    attendancePercent = attendancePercentage(presentDays, denominator)
+                } catch (e: Exception) {
+                    attendancePercent = null
+                }
+            }
                 // Tampilkan daftar perusahaan selama belum diterima (pending/rejected/kosong).
                 // Jika sudah accepted, mode 1 (dashboard) yang aktif — daftar tidak dibutuhkan.
                 val needCompanyList = user.internshipStatus != SixternUser.STATUS_ACCEPTED
@@ -249,12 +313,26 @@ class StudentHomeViewModel(
                     company = company,
                     evaluation = evaluation,
                     attendanceCount = logbooks.size,
-                    // Pertahankan lokasi terakhir agar tombol absen & radius
-                    // tidak mati sesaat setiap beranda di-reload (mis. setelah
-                    // absen atau kembali dari layar lain).
-                    insideRadius = (previous as? HomeUiState.Loaded)?.insideRadius,
-                    currentLat = (previous as? HomeUiState.Loaded)?.currentLat,
-                    currentLng = (previous as? HomeUiState.Loaded)?.currentLng,
+                    attendancePercent = attendancePercent,
+                    // Terapkan lokasi pending (GPS yang tiba duluan) ATAU
+                    // lokasi terakhir agar radius + tombol absen langsung aktif
+                    // begitu data tiba — tanpa perlu pindah layar dulu.
+                    insideRadius = (previous as? HomeUiState.Loaded)?.insideRadius
+                        ?: pendingLat?.let { lat ->
+                            pendingLng?.let { lng ->
+                                company?.let {
+                                    RadiusChecker.isInsideRadius(
+                                        lat, lng,
+                                        it.location?.latitude, it.location?.longitude,
+                                        it.radiusMeters
+                                    )
+                                }
+                            }
+                        },
+                    currentLat = pendingLat
+                        ?: (previous as? HomeUiState.Loaded)?.currentLat,
+                    currentLng = pendingLng
+                        ?: (previous as? HomeUiState.Loaded)?.currentLng,
                     availableCompanies = available,
                     companiesError = companiesError,
                     takenSlots = taken,
@@ -262,6 +340,9 @@ class StudentHomeViewModel(
                     todayCheckOut = todayAttendance.second,
                     logbookDoneToday = logbookDoneToday
                 )
+                // Lokasi pending sudah diterapkan ke Loaded di atas.
+                pendingLat = null
+                pendingLng = null
                 _joining.value = false
         }
     }
@@ -289,12 +370,13 @@ class StudentHomeViewModel(
     }
 
     fun updateLocation(lat: Double, lng: Double) {
-        // Selalu baca state TERBARU dari LiveData: lokasi GPS datang belakangan
-        // setelah loadData selesai, jadi harus memakai company terkini agar
-        // status radius + tombol absen langsung aktif tanpa reload manual.
+        // Lokasi GPS sering tiba DULUAN sebelum loadData selesai (state
+        // masih Loading) — dulu update ini langsung dibuang sehingga radius
+        // tetap "memeriksa..." sampai user pindah layar & balik lagi.
+        // Sekarang: tampung sebagai pending, lalu terapkan saat Loaded tiba.
         val current = _state.value
-        if (current is HomeUiState.Loaded) {
-            val inside = current.company?.let {
+        if (current is HomeUiState.Loaded && current.company != null) {
+            val inside = current.company.let {
                 RadiusChecker.isInsideRadius(
                     lat, lng,
                     it.location?.latitude, it.location?.longitude,
@@ -306,6 +388,11 @@ class StudentHomeViewModel(
                 currentLat = lat,
                 currentLng = lng
             )
+            pendingLat = null
+            pendingLng = null
+        } else {
+            pendingLat = lat
+            pendingLng = lng
         }
     }
 
@@ -317,6 +404,9 @@ class StudentHomeViewModel(
             _attendanceResult.value = null
             return
         }
+        // Cegah ketuk ganda selama proses simpan berjalan.
+        if (_isRecordingAttendance.value == true) return
+        _isRecordingAttendance.value = true
         viewModelScope.launch {
             try {
                 val attendance = internshipRepository.recordAttendance(
@@ -332,12 +422,19 @@ class StudentHomeViewModel(
                 loadData(current.user.uid)
             } catch (e: Exception) {
                 _attendanceResult.value = null
+                _attendanceError.value = e.message ?: "Gagal menyimpan absensi"
+            } finally {
+                _isRecordingAttendance.value = false
             }
         }
     }
 
     fun clearAttendanceResult() {
         _attendanceResult.value = null
+    }
+
+    fun clearAttendanceError() {
+        _attendanceError.value = null
     }
 
     private val _joining = MutableLiveData<Boolean>(false)

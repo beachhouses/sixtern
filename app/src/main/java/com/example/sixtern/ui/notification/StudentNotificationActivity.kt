@@ -17,6 +17,7 @@ import com.example.sixtern.databinding.ActivityStudentNotificationBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.home.StudentNav
 import com.example.sixtern.ui.logbook.LogbookNotifAdapter
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -79,12 +80,37 @@ class StudentNotificationActivity : AppCompatActivity() {
 
         logbookViewModel.reviewed.observe(this) { logbooks ->
             logbookAdapter.submitList(logbooks)
-            val has = logbooks.isNotEmpty()
-            binding.logbookNotifRecycler.visibility = if (has) View.VISIBLE else View.GONE
-            binding.logbookNotifEmptyText.visibility = if (has) View.GONE else View.VISIBLE
+            updateEmptyStates()
         }
 
         if (uid.isNotBlank()) logbookViewModel.load(uid)
+        binding.swipeRefresh.setupPullToRefresh {
+            if (uid.isNotBlank()) logbookViewModel.load(uid)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        logbookViewModel.reviewed.observe(this) { binding.swipeRefresh.isRefreshing = false }
+    }
+
+    /**
+     * Sinkronkan semua state kosong: recycler + teks section review selalu
+     * mengikuti datanya, sedangkan kartu kosong utama ("Belum Ada
+     * Notifikasi") hanya tampil bila TIDAK ada notif pengajuan DAN tidak ada
+     * hasil review logbook — agar tidak kontradiksi dengan badge beranda
+     * yang dihitung dari gabungan keduanya.
+     */
+    private var hasApplicationNotif = false
+
+    private fun updateEmptyStates() {
+        val logbooks = logbookViewModel.reviewed.value.orEmpty()
+        val hasReview = logbooks.isNotEmpty()
+        binding.logbookNotifRecycler.visibility = if (hasReview) View.VISIBLE else View.GONE
+        binding.logbookNotifEmptyText.visibility = if (hasReview) View.GONE else View.VISIBLE
+        if (hasReview) {
+            binding.notifEmptyGroup.visibility = View.GONE
+        } else {
+            binding.notifEmptyGroup.visibility =
+                if (hasApplicationNotif) View.GONE else View.VISIBLE
+        }
     }
 
     private fun renderNotification(status: String, companyName: String, reason: String) {
@@ -93,22 +119,24 @@ class StudentNotificationActivity : AppCompatActivity() {
 
         if (!hasNotif) {
             // Belum ada notif atau masih pending tanpa perusahaan
-            binding.notifEmptyGroup.visibility = View.VISIBLE
+            hasApplicationNotif = false
             binding.notifCardGroup.visibility = View.GONE
 
             // Jika pending dengan nama perusahaan, tampilkan kartu menunggu
             if (companyName.isNotBlank() && status == SixternUser.STATUS_PENDING) {
-                binding.notifEmptyGroup.visibility = View.GONE
                 binding.notifCardGroup.visibility = View.VISIBLE
                 binding.notifCardIcon.text = "\u23F3"
                 binding.notifCardTitle.text = getString(R.string.student_notif_pending_title)
                 binding.notifCardBody.text = getString(R.string.student_notif_pending_body, companyName)
                 binding.notifReasonCard.visibility = View.GONE
                 binding.notifCardRoot.setBackgroundResource(R.drawable.bg_card_white)
+                hasApplicationNotif = true
             }
+            updateEmptyStates()
             return
         }
 
+        hasApplicationNotif = true
         binding.notifEmptyGroup.visibility = View.GONE
         binding.notifCardGroup.visibility = View.VISIBLE
 

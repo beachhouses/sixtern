@@ -22,6 +22,7 @@ import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.auth.MentorNav
 import com.example.sixtern.ui.logbook.LogbookReviewAdapter
 import com.example.sixtern.ui.logbook.LogbookReviewDetailActivity
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -216,6 +217,14 @@ class MentorNotificationActivity : AppCompatActivity() {
         }
 
         if (uid.isNotBlank()) viewModel.load(uid)
+
+        // Pull-to-refresh: muat ulang daftar notifikasi mentor.
+        binding.swipeRefresh.setupPullToRefresh {
+            val uidNow = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
+            if (uidNow.isNotBlank()) viewModel.load(uidNow)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.applicants.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     override fun onResume() {

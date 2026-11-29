@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pil grade navy (mockup evaluasi: pil "Grade A" di kartu ringkasan). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/login_button" />
+    <corners android:radius="999dp" />
+</shape>

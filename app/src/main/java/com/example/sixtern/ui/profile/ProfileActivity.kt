@@ -14,6 +14,7 @@ import com.example.sixtern.R
 import com.example.sixtern.databinding.ActivityProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.home.StudentNav
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(
@@ -62,5 +63,10 @@ class ProfileActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         }
+        binding.swipeRefresh.setupPullToRefresh {
+            if (uid.isNotBlank()) viewModel.load(uid)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.user.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 }

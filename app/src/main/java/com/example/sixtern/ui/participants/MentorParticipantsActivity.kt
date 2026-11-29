@@ -22,6 +22,7 @@ import com.example.sixtern.ui.applicant.ApplicantDetailActivity
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.auth.MentorNav
 import com.example.sixtern.util.NotificationPrefs
+import com.example.sixtern.util.setupPullToRefresh
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Job
@@ -203,6 +204,15 @@ class MentorParticipantsActivity : AppCompatActivity() {
         }
 
         if (uid.isNotBlank()) viewModel.load(uid)
+
+        // Pull-to-refresh: muat ulang daftar peserta.
+        binding.swipeRefresh.setupPullToRefresh {
+            val uidNow = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
+            if (uidNow.isNotBlank()) viewModel.load(uidNow)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.students.observe(this) { binding.swipeRefresh.isRefreshing = false }
+        viewModel.company.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     override fun onResume() {
@@ -276,7 +286,7 @@ class MentorParticipantsActivity : AppCompatActivity() {
             binding.participantsRecycler.visibility = View.GONE
             binding.emptyTitle.text = getString(R.string.mentor_account_pending_title)
             binding.emptyText.text = getString(R.string.mentor_account_pending_notice)
-            binding.emptyIcon.text = "\u23F3"
+            binding.emptyIcon.setImageResource(R.drawable.ic_nav_clock)
             MentorNav.setBadge(binding.mentorNav, 0)
             return
         }
@@ -303,18 +313,21 @@ class MentorParticipantsActivity : AppCompatActivity() {
                 binding.participantsRecycler.visibility = View.GONE
                 binding.emptyTitle.text = getString(R.string.participants_need_company_title)
                 binding.emptyText.text = getString(R.string.participants_need_company)
+                binding.emptyIcon.setImageResource(R.drawable.ic_nav_company)
             }
             students.isEmpty() -> {
                 binding.emptyState.visibility = View.VISIBLE
                 binding.participantsRecycler.visibility = View.GONE
                 binding.emptyTitle.text = getString(R.string.participants_empty_title)
                 binding.emptyText.text = getString(R.string.participants_empty)
+                binding.emptyIcon.setImageResource(R.drawable.ic_nav_people)
             }
             filtered.isEmpty() -> {
                 binding.emptyState.visibility = View.VISIBLE
                 binding.participantsRecycler.visibility = View.GONE
                 binding.emptyTitle.text = getString(R.string.participants_empty_filter_title)
                 binding.emptyText.text = getString(R.string.participants_empty_filter)
+                binding.emptyIcon.setImageResource(R.drawable.ic_nav_people)
             }
             else -> {
                 binding.emptyState.visibility = View.GONE

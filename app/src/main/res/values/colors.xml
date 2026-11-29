@@ -9,51 +9,63 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- SixTern brand (dari design/logo/logo.png, Bagian 3 AGENTS) -->
-    <color name="sixtern_purple">#FF6D28D9</color>
-    <color name="sixtern_purple_deep">#FF4C1D95</color>
-    <color name="sixtern_green">#FF10B981</color>
-    <color name="sixtern_green_deep">#FF0B7A55</color>
+    <!-- SixTern brand - tema navy #00236F + putih (revisi 29 Nov 2026):
+         primary navy untuk tombol/aksen/ikon, putih untuk background;
+         hijau utk sukses & merah utk gagal/ditolak (badge semantik) -->
+    <color name="sixtern_navy">#FF00236F</color>
+    <color name="sixtern_navy_deep">#FF001A54</color>
+    <color name="sixtern_navy_light">#FFDBE4FF</color>
+    <color name="sixtern_navy_bg">#FFEFF4FF</color>
+    <color name="sixtern_alert_red">#FFC0392B</color>
+    <color name="sixtern_success_green">#FF0E7A4D</color>
+    <color name="sixtern_purple">#FF00236F</color>
+    <color name="sixtern_purple_deep">#FF001A54</color>
+    <color name="sixtern_green">#FF00236F</color>
+    <!-- Kompat: heading/info lama yang pakai green_deep ikut navy;
+         sukses semantik pakai @color/sixtern_success_green eksplisit di Kotlin/layout -->
+    <color name="sixtern_green_deep">#FF00236F</color>
 
-    <!-- Splash background (dari design/mockups/splashscreen.png, revisi Nov 2026:
-         navy gelap + glow biru-ungu di atas, bukan ungu terang) -->
-    <color name="splash_bg_top">#FF2A3A5E</color>
-    <color name="splash_bg_glow">#FF6D8DFF</color>
-    <color name="splash_bg_bottom">#FF121B3A</color>
+    <!-- Splash background - navy #00236F (revisi 29 Nov 2026) -->
+    <color name="splash_bg_top">#FF00236F</color>
+    <color name="splash_bg_glow">#FF4D7DFF</color>
+    <color name="splash_bg_bottom">#FF001A54</color>
     <color name="text_on_dark">#FFFFFFFF</color>
-    <color name="text_muted_on_dark">#FFC9C2D9</color>
+    <color name="text_muted_on_dark">#FFD6DFF5</color>
 
-    <!-- Login light (sampling design/mockups/login.png 512x702) -->
-    <color name="login_bg">#FFFAF9F8</color>
+    <!-- Login / background semua screen - putih + navy (revisi 29 Nov 2026) -->
+    <color name="login_bg">#FFFFFFFF</color>
     <color name="login_card">#FFFFFFFF</color>
-    <color name="login_input_fill">#FFF4F3F2</color>
-    <color name="login_input_stroke">#FFE8E5E6</color>
-    <color name="login_text_primary">#FF1A1C1E</color>
-    <color name="login_text_secondary">#FF847B7F</color>
-    <color name="login_button">#FF6F3F59</color>
+    <color name="login_input_fill">#FFFFFFFF</color>
+    <color name="login_input_stroke">#FFC9D4F2</color>
+    <color name="login_text_primary">#FF00236F</color>
+    <color name="login_text_secondary">#FF5A6E9E</color>
+    <color name="login_button">#FF00236F</color>
     <color name="login_button_text">#FFFFFFFF</color>
-    <color name="login_badge_bg">#FFCDEAD2</color>
-    <color name="login_badge_text">#FF152F1D</color>
-    <color name="nav_active_bg">#1A6F3F59</color>
+    <color name="login_badge_bg">#FFDBE4FF</color>
+    <color name="login_badge_text">#FF00236F</color>
+    <color name="nav_active_bg">#1A00236F</color>
 
-    <!-- Status chip peserta magang -->
-    <color name="chip_pending_bg">#FF847B7F</color>
-    <color name="chip_accepted_bg">#FF0B7A55</color>
+    <!-- Status chip peserta magang (badge/alert disesuaikan tema navy):
+         pending = navy muda, diterima = hijau sukses, ditolak = merah -->
+    <color name="chip_pending_bg">#FFDBE4FF</color>
+    <color name="chip_pending_text">#FF00236F</color>
+    <color name="chip_accepted_bg">#FF0E7A4D</color>
     <color name="chip_rejected_bg">#FFC0392B</color>
     <color name="chip_rejected_text">#FFC0392B</color>
     <color name="login_input_bg">#FFFFFFFF</color>
 
-    <!-- Chip status logbook: Pending abu hangat, Disetujui hijau muda, Revisi merah muda -->
-    <color name="chip_logbook_pending_bg">#FFF4F3F2</color>
-    <color name="chip_logbook_pending_text">#FF847B7F</color>
-    <color name="chip_logbook_approved_bg">#FFCDEAD2</color>
-    <color name="chip_logbook_approved_text">#FF0B7A55</color>
+    <!-- Chip status logbook (revisi 29 Nov 2026):
+         pending = navy muda, disetujui = hijau sukses, revisi = merah muda -->
+    <color name="chip_logbook_pending_bg">#FFEFF4FF</color>
+    <color name="chip_logbook_pending_text">#FF00236F</color>
+    <color name="chip_logbook_approved_bg">#FFDDF3E7</color>
+    <color name="chip_logbook_approved_text">#FF0E7A4D</color>
     <color name="chip_logbook_revision_bg">#FFFDECEA</color>
     <color name="chip_logbook_revision_text">#FFC0392B</color>
-    <!-- Boks catatan mentor di kartu logbook -->
+    <!-- Boks catatan mentor di kartu logbook (krem netral dipertahankan) -->
     <color name="logbook_note_bg">#FFFDF6E3</color>
     <color name="logbook_note_stroke">#FFF0DCAA</color>
 
-    <!-- Progres magang: track abu-abu (sisa hari), progress hijau (hari dijalani) -->
-    <color name="internship_progress_track">#FFE8E5E6</color>
+    <!-- Progres magang: track navy muda, progress navy -->
+    <color name="internship_progress_track">#FFDBE4FF</color>
 </resources>

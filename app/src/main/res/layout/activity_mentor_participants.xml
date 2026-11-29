@@ -104,10 +104,15 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <FrameLayout
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/participantsRecycler"
@@ -129,12 +134,14 @@
             android:padding="32dp"
             android:visibility="gone">
 
-            <TextView
+            <ImageView
                 android:id="@+id/emptyIcon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="&#128101;"
-                android:textSize="40sp" />
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginBottom="4dp"
+                android:contentDescription="@string/participants_empty_title"
+                android:src="@drawable/ic_nav_people"
+                app:tint="@color/login_text_secondary" />
 
             <TextView
                 android:id="@+id/emptyTitle"
@@ -156,7 +163,8 @@
                 android:textColor="@color/login_text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/mentorNav"
@@ -164,5 +172,9 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_nav_bar"
         android:elevation="8dp"
+        app:itemIconTint="@color/nav_item_color"
+        app:itemRippleColor="@color/nav_active_bg"
+        app:itemTextColor="@color/nav_item_color"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_mentor" />
 </LinearLayout>

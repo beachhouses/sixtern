@@ -29,6 +29,7 @@ import com.example.sixtern.databinding.ActivityMentorProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.auth.MentorNav
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.MAX_BENEFITS
+import com.example.sixtern.util.setupPullToRefresh
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.MAX_BENEFIT_LEN
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.bitmapToLogoDataUri
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.decodeLogoDataUri
@@ -224,6 +225,13 @@ class MentorProfileActivity : AppCompatActivity() {
             startActivity(intent)
             finish()
         }
+
+        // Pull-to-refresh: muat ulang profil perusahaan.
+        binding.swipeRefresh.setupPullToRefresh {
+            if (uid.isNotBlank()) viewModel.load(uid)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.company.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     // ---------- Benefit dinamis ----------
@@ -335,7 +343,7 @@ class MentorProfileActivity : AppCompatActivity() {
             v.endBtn.text = row.end.ifBlank { getString(R.string.end_time_hint) }
             v.status.text = if (row.isOff) getString(R.string.schedule_day_off) else row.run { "$start-" + end }
             v.status.setTextColor(
-                getColor(if (row.isOff) R.color.login_text_secondary else R.color.sixtern_green_deep)
+                getColor(if (row.isOff) R.color.login_text_secondary else R.color.sixtern_success_green)
             )
         }
     }

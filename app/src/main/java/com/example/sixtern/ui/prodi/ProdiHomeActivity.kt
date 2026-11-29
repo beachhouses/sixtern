@@ -14,6 +14,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityProdiHomeBinding
 import com.example.sixtern.ui.auth.LoginActivity
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -122,6 +123,10 @@ class ProdiHomeActivity : AppCompatActivity() {
         }
 
         viewModel.load()
+
+        // Pull-to-refresh: muat ulang statistik realtime.
+        binding.swipeRefresh.setupPullToRefresh { viewModel.load() }
+        viewModel.stats.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     override fun onResume() {

@@ -27,8 +27,8 @@ object RichTextEditor {
         "Hitam" to 0xFF000000.toInt(),
         "Merah" to 0xFFC0392B.toInt(),
         "Biru" to 0xFF1D4ED8.toInt(),
-        "Hijau" to 0xFF0B7A55.toInt(),
-        "Ungu" to 0xFF6D28D9.toInt(),
+        "Hijau" to 0xFF0E7A4D.toInt(),
+        "Ungu" to 0xFF00236F.toInt(),
         "Abu-abu" to 0xFF6B7280.toInt()
     )
 

@@ -90,10 +90,15 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <FrameLayout
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/verifyRecycler"
@@ -139,7 +144,8 @@
                 android:textColor="@color/login_text_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/prodiNav"
@@ -147,5 +153,9 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_nav_bar"
         android:elevation="8dp"
+        app:itemIconTint="@color/nav_item_color"
+        app:itemRippleColor="@color/nav_active_bg"
+        app:itemTextColor="@color/nav_item_color"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_prodi" />
 </LinearLayout>

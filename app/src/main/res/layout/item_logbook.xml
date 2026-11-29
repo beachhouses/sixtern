@@ -128,7 +128,7 @@
             android:contentDescription="@string/logbook_attachment_attached"
             android:src="@drawable/ic_nav_logbook"
             android:visibility="gone"
-            app:tint="@color/sixtern_green_deep" />
+            app:tint="@color/sixtern_navy" />
 
         <TextView
             android:id="@+id/attachmentInfoText"
@@ -138,7 +138,7 @@
             android:layout_weight="1"
             android:ellipsize="middle"
             android:singleLine="true"
-            android:textColor="@color/sixtern_green_deep"
+            android:textColor="@color/sixtern_navy"
             android:textSize="12sp"
             android:visibility="gone" />
 

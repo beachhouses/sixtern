@@ -44,6 +44,156 @@ fun timeToMinutes(raw: String): Int? {
 enum class DailyLogbookStatus { OPEN, DONE, MISSED }
 
 /**
+ * Nama hari Indonesia dari tanggal (Calendar.DAY_OF_WEEK) — dipakai untuk
+ * mencocokkan jadwal kerja perusahaan per tanggal spesifik.
+ */
+fun dayNameOf(cal: java.util.Calendar): String {
+    val names = listOf("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
+    return names[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+}
+
+/**
+ * Hitung jumlah hari KERJA perusahaan dalam rentang [startIso] - [endIso]
+ * (inklusif, format yyyy-MM-dd), hanya hari yang ada di [activeDays].
+ * Hari libur perusahaan / akhir pekan non-aktif TIDAK dihitung, sehingga
+ * perusahaan Senin-Jumat tidak pernah membagi persen kehadiran dengan 7.
+ *
+ * @param untilMillis batas atas perhitungan (default hari ini) — hari setelah
+ * ini tidak dihitung sebagai "berjalan".
+ * @return Pair(hariKerjaBerjalan, totalHariKerja). (0, 0) bila tanggal invalid.
+ */
+fun countWorkdays(
+    startIso: String,
+    endIso: String,
+    activeDays: List<String>,
+    untilMillis: Long = System.currentTimeMillis()
+): Pair<Int, Int> {
+    return try {
+        if (startIso.isBlank() || endIso.isBlank() || activeDays.isEmpty()) return 0 to 0
+        val parser = java.text.SimpleDateFormat(
+            SixternUser.DATE_PATTERN, java.util.Locale.US
+        ).apply { isLenient = false }
+        val start = parser.parse(startIso)?.time ?: return 0 to 0
+        val end = parser.parse(endIso)?.time ?: return 0 to 0
+        if (end < start) return 0 to 0
+        val dayMs = 24L * 60 * 60 * 1000
+        fun midnight(millis: Long): Long {
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            cal.set(java.util.Calendar.MINUTE, 0)
+            cal.set(java.util.Calendar.SECOND, 0)
+            cal.set(java.util.Calendar.MILLISECOND, 0)
+            return cal.timeInMillis
+        }
+        val lastCounted = minOf(midnight(untilMillis), midnight(end))
+        // Total memakai seluruh rentang (until = end) agar "dari Y hari" stabil.
+        val totalDays = ((midnight(end) - midnight(start)) / dayMs).toInt() + 1
+        fun isWorkday(millis: Long): Boolean {
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+            return dayNameOf(cal) in activeDays
+        }
+        var total = 0
+        var elapsed = 0
+        var cursor = midnight(start)
+        val endMid = midnight(end)
+        while (cursor <= endMid) {
+            if (isWorkday(cursor)) {
+                total++
+                if (cursor <= lastCounted) elapsed++
+            }
+            cursor += dayMs
+            if (total > 3660) break
+        }
+        elapsed.coerceIn(0, total) to total
+    } catch (e: Exception) {
+        0 to 0
+    }
+}
+
+/**
+ * Persentase kehadiran mahasiswa untuk kartu statistik beranda.
+ *
+ * @param presentDays jumlah hari unik dengan absen masuk valid.
+ * @param elapsedDays hari magang berjalan (dari `internshipProgress`).
+ * @return 0..100; 0 bila belum ada hari berjalan.
+ */
+fun attendancePercentage(presentDays: Int, elapsedDays: Int): Int {
+    if (elapsedDays <= 0 || presentDays <= 0) return 0
+    return ((presentDays * 100) / elapsedDays).coerceIn(0, 100)
+}
+
+/** Bobot resmi tiap komponen penilaian tri-partit (lihat mockup evaluasi). */
+const val WEIGHT_MENTOR = 0.50
+const val WEIGHT_SUPERVISOR = 0.30
+const val WEIGHT_ATTENDANCE = 0.20
+
+/**
+ * Rata-rata akhir tertimbang: 50% pembimbing lapangan + 30% dosen
+ * pembimbing + 20% presensi & logbook. Dibulatkan 2 desimal.
+ */
+fun weightedTotal(mentor: Double, supervisor: Double, attendance: Double): Double {
+    val total = mentor * WEIGHT_MENTOR +
+        supervisor * WEIGHT_SUPERVISOR +
+        attendance * WEIGHT_ATTENDANCE
+    return kotlin.math.round(total * 100) / 100.0
+}
+
+/** Grade huruf dari skor 0-100 (batas mengikuti pola mockup evaluasi). */
+fun gradeOf(score: Double): String = when {
+    score >= 97 -> "A+"
+    score >= 90 -> "A"
+    score >= 85 -> "A-"
+    score >= 80 -> "B+"
+    score >= 75 -> "B"
+    score >= 70 -> "B-"
+    score >= 65 -> "C+"
+    score >= 60 -> "C"
+    score >= 55 -> "D"
+    else -> "E"
+}
+
+/**
+ * Grade sederhana A/B/C/D untuk nilai mentor di form penilaian peserta.
+ * A >= 85, B >= 70, C >= 55, D di bawahnya.
+ */
+fun mentorGradeOf(score: Double): String = when {
+    score >= 85 -> "A"
+    score >= 70 -> "B"
+    score >= 55 -> "C"
+    else -> "D"
+}
+
+/** Batas form penilaian mentor (hemat Firestore, selaras benefit perusahaan). */
+const val MAX_PLUS_POINTS = 10
+const val MAX_PLUS_POINT_LEN = 200
+const val MAX_MENTOR_NOTES_LEN = 1000
+
+/** Batas daftar standar kompetensi milik prodi. */
+const val MAX_COMPETENCIES = 20
+const val MAX_COMPETENCY_LEN = 100
+
+/**
+ * Clamp persen kompetensi 0-100; null bila input kosong/tidak valid.
+ * Dipakai form mentor agar ProgressBar selalu aman digambar.
+ */
+fun competencyPercentOrNull(raw: String): Int? {
+    val t = raw.trim()
+    if (t.isEmpty()) return null
+    val v = t.toDoubleOrNull() ?: return null
+    if (v.isNaN() || v.isInfinite()) return null
+    return v.coerceIn(0.0, 100.0).toInt()
+}
+
+/** Predikat kelulusan untuk rata-rata akhir (pola mockup evaluasi). */
+fun predicateOf(score: Double): String = when {
+    score >= 90 -> "Sangat Memuaskan"
+    score >= 80 -> "Memuaskan"
+    score >= 70 -> "Baik"
+    score >= 60 -> "Cukup"
+    else -> "Kurang"
+}
+
+/**
  * Tentukan status badge dari jam sekarang vs batas jam pulang + apakah
  * logbook hari ini sudah ada. Menit pembanding bisa di-inject untuk unit test.
  */
@@ -190,7 +340,19 @@ data class Evaluation(
     val attendanceLogbookScore: Double = 0.0,
     val totalScore: Double = 0.0,
     val transcriptUrl: String? = null,
-    val status: String = STATUS_DRAFT
+    val status: String = STATUS_DRAFT,
+    /**
+     * Nilai plus peserta versi mentor (baris dinamis di form penilaian).
+     * Disimpan apa adanya; baris kosong dibuang saat simpan.
+     */
+    val plusPoints: List<String> = emptyList(),
+    /**
+     * Capaian tiap kompetensi versi mentor: nama kompetensi -> persen 0-100.
+     * Nama kompetensi berasal dari standar prodi (`campus/info.competencies`).
+     */
+    val competencyScores: Map<String, Double> = emptyMap(),
+    /** Catatan umum mentor untuk peserta. */
+    val mentorNotes: String = "",
 ) {
     companion object {
         const val COLLECTION = "evaluations"
