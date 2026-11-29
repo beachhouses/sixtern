@@ -50,7 +50,8 @@ class EvaluationActivity : AppCompatActivity() {
                 viewModel.clearMessage()
             }
         }
-        binding.downloadButton.setOnClickListener { viewModel.downloadPdf(this) }
+        binding.downloadButton.setOnClickListener { viewModel.downloadPdf(this, uid) }
+        binding.shareButton.setOnClickListener { viewModel.sharePdf(this, uid) }
         binding.swipeRefresh.setupPullToRefresh {
             if (uid.isNotBlank()) viewModel.load(uid)
             else binding.swipeRefresh.isRefreshing = false

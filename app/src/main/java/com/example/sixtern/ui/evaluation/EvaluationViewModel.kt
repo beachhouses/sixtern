@@ -2,25 +2,23 @@ package com.example.sixtern.ui.evaluation
 
 import android.content.ContentValues
 import android.content.Context
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
+import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sixtern.data.model.Evaluation
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.model.activeDays
 import com.example.sixtern.data.model.countWorkdays
-import com.example.sixtern.data.model.prodiApprovedScore
-import com.example.sixtern.data.model.systemAttendanceScore
-import com.example.sixtern.data.model.weightedTotal
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import kotlinx.coroutines.launch
+import java.io.File
 import java.io.OutputStream
 
 class EvaluationViewModel(
@@ -124,53 +122,112 @@ class EvaluationViewModel(
         }
     }
 
-    fun downloadPdf(context: Context) {
-        val evaluation = _evaluation.value
-        if (evaluation == null) {
-            _message.value = "Belum ada nilai"
-            return
+    /**
+     * Bangun data transkrip lengkap untuk PDF: identitas mahasiswa +
+     * perusahaan + periode + evaluasi + digest presensi + penandatangan.
+     */
+    private suspend fun buildTranscript(uid: String): TranscriptData? {
+        val user = try {
+            authRepository.getUser(uid)
+        } catch (e: Exception) { null } ?: return null
+        val evaluation = try {
+            internshipRepository.getEvaluation(uid)
+        } catch (e: Exception) { null } ?: return null
+        val company = user.companyId?.takeIf { it.isNotBlank() }?.let { id ->
+            try {
+                authRepository.getCompanies().firstOrNull { it.id == id }
+            } catch (e: Exception) { null }
         }
+        // Nama mentor pembimbing: dari akun mentor pengelola perusahaan.
+        val mentorName = company?.mentorId?.takeIf { it.isNotBlank() }?.let { mentorId ->
+            try {
+                authRepository.getUser(mentorId)?.name.orEmpty()
+            } catch (e: Exception) { "" }
+        }.orEmpty()
+        // Nama prodi + kota pengesahan dari profil kampus milik prodi.
+        var prodiDisplayName = ""
+        var prodiName = ""
+        var cityName = ""
         try {
-            val document = PdfDocument()
-            val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
-            val page = document.startPage(pageInfo)
-            val canvas = page.canvas
-            val titlePaint = Paint().apply {
-                textSize = 22f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            authRepository.getCampusInfo()?.let { campus ->
+                prodiDisplayName = campus.prodiName
+                prodiName = campus.prodiName
+                cityName = campus.address.substringBefore(",").trim()
             }
-            val bodyPaint = Paint().apply { textSize = 14f }
-            var y = 80f
-            canvas.drawText("Transkrip Magang SixTern", 40f, y, titlePaint)
-            y += 36f
-            canvas.drawText("Nama: ${_userName.value}", 40f, y, bodyPaint)
-            y += 28f
-            canvas.drawText("Pembimbing lapangan: ${evaluation.mentorScore}", 40f, y, bodyPaint)
-            y += 24f
-            canvas.drawText("Penilaian prodi: ${prodiApprovedScore(evaluation)}", 40f, y, bodyPaint)
-            y += 24f
-            val digestNow = _digest.value
-            val attendanceNow = systemAttendanceScore(
-                digestNow?.validPercent ?: 0,
-                digestNow?.logbookDays ?: 0,
-                digestNow?.totalDays ?: 0
-            )
-            canvas.drawText("Presensi dan logbook: $attendanceNow", 40f, y, bodyPaint)
-            y += 24f
-            val totalNow = if (evaluation.totalScore > 0) evaluation.totalScore
-            else weightedTotal(
-                evaluation.mentorScore, prodiApprovedScore(evaluation), attendanceNow
-            )
-            canvas.drawText("Total: $totalNow", 40f, y, bodyPaint)
-            document.finishPage(page)
-            val fileName = "transkrip-sixtern-${System.currentTimeMillis()}.pdf"
-            val output = openOutput(context, fileName)
-                ?: throw IllegalStateException("Tidak bisa membuat file")
-            output.use { document.writeTo(it) }
-            document.close()
-            _message.value = "Transkrip tersimpan: $fileName"
-        } catch (e: Exception) {
-            _message.value = e.message ?: "Gagal membuat PDF"
+        } catch (e: Exception) { /* fallback di bawah */ }
+        val dateText = java.text.SimpleDateFormat(
+            "dd MMM yyyy", java.util.Locale("id")
+        ).format(java.util.Date())
+        return TranscriptData(
+            studentName = user.name,
+            nim = user.nim.orEmpty(),
+            major = user.major,
+            university = user.university,
+            companyName = company?.name.orEmpty().ifBlank { "-" },
+            periodText = SixternUser.formatInternshipPeriod(
+                user.internshipStartDate, user.internshipEndDate
+            ),
+            evaluation = evaluation,
+            digest = _digest.value ?: AttendanceDigest(),
+            mentorName = mentorName,
+            prodiSignerName = prodiDisplayName,
+            prodiName = prodiName,
+            signerCityDate = (cityName.ifBlank { "Medan" }) + ", " + dateText
+        )
+    }
+
+    /**
+     * Unduh transkrip PDF detail ke folder Download.
+     * Berjalan di background; hasilnya berupa pesan toast.
+     */
+    fun downloadPdf(context: Context, uid: String) {
+        viewModelScope.launch {
+            try {
+                val data = buildTranscript(uid) ?: run {
+                    _message.value = "Belum ada nilai"
+                    return@launch
+                }
+                val document = EvaluationPdfBuilder.build(data)
+                val fileName = "transkrip-sixtern-" + System.currentTimeMillis() + ".pdf"
+                val output = openOutput(context, fileName)
+                    ?: throw IllegalStateException("Tidak bisa membuat file")
+                output.use { document.writeTo(it) }
+                document.close()
+                _message.value = "Transkrip tersimpan: $fileName"
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Gagal membuat PDF"
+            }
+        }
+    }
+
+    /**
+     * Bagikan transkrip PDF via sheet berbagi sistem (WhatsApp, Drive, dll).
+     * File ditulis ke cache internal lalu dibagikan via FileProvider
+     * (aman untuk Android 7+, tanpa izin tambahan).
+     */
+    fun sharePdf(context: Context, uid: String) {
+        viewModelScope.launch {
+            try {
+                val data = buildTranscript(uid) ?: run {
+                    _message.value = "Belum ada nilai"
+                    return@launch
+                }
+                val document = EvaluationPdfBuilder.build(data)
+                val file = File(context.cacheDir, "transkrip-sixtern.pdf")
+                file.outputStream().use { document.writeTo(it) }
+                document.close()
+                val uri = FileProvider.getUriForFile(
+                    context, context.packageName + ".fileprovider", file
+                )
+                val share = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(share, "Bagikan Transkrip"))
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Gagal membagikan PDF"
+            }
         }
     }
 

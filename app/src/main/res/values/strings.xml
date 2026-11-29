@@ -102,6 +102,7 @@
     <string name="evaluation_title">Evaluasi Magang</string>
     <string name="total_score">Nilai Akhir</string>
     <string name="download_pdf">Unduh PDF</string>
+    <string name="share_pdf">Bagikan PDF</string>
     <string name="profile_title">Profil</string>
     <string name="logout">Keluar</string>
     <string name="menu_home">Beranda</string>
