@@ -27,6 +27,7 @@ import com.example.sixtern.databinding.ActivityProdiVerificationBinding
 import com.example.sixtern.databinding.ItemVerifyCompanyBinding
 import com.example.sixtern.databinding.ItemVerifyUserBinding
 import com.example.sixtern.ui.auth.LoginActivity
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -300,6 +301,10 @@ class ProdiVerificationActivity : AppCompatActivity() {
         viewModel.companies.observe(this) { render() }
 
         viewModel.load()
+
+        // Pull-to-refresh: muat ulang antrean verifikasi.
+        binding.swipeRefresh.setupPullToRefresh { viewModel.load() }
+        viewModel.students.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     override fun onResume() {

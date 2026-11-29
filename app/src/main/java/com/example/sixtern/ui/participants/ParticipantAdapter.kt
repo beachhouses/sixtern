@@ -58,18 +58,47 @@ class ParticipantAdapter(
                 if (email.isBlank()) nim else "$nim • $email"
 
             val context = binding.root.context
-            val (label, colorRes) = when (user.internshipStatus) {
+            // Badge status kartu: string polos TANPA hitungan "(%1$d)".
+            // String filter participants_filter_* hanya untuk chip filter atas.
+            val (labelRes, bgRes, textColorRes) = when (user.internshipStatus) {
                 SixternUser.STATUS_ACCEPTED ->
-                    context.getString(R.string.participants_filter_accepted) to R.color.chip_accepted_bg
+                    Triple(
+                        R.string.participants_status_accepted,
+                        R.drawable.bg_chip_status,
+                        android.R.color.white
+                    )
                 SixternUser.STATUS_REJECTED ->
-                    context.getString(R.string.participants_filter_rejected) to R.color.chip_rejected_bg
+                    Triple(
+                        R.string.participants_status_rejected,
+                        R.drawable.bg_chip_status,
+                        android.R.color.white
+                    )
                 else ->
-                    context.getString(R.string.participants_filter_pending) to R.color.chip_pending_bg
+                    Triple(
+                        R.string.participants_status_pending,
+                        R.drawable.bg_chip_status,
+                        R.color.login_text_primary
+                    )
             }
-            binding.participantStatus.text = label
-            binding.participantStatus.setBackgroundResource(R.drawable.bg_chip_status)
-            binding.participantStatus.background.setTint(
-                androidx.core.content.ContextCompat.getColor(context, colorRes)
+            binding.participantStatus.setText(labelRes)
+            binding.participantStatus.setBackgroundResource(bgRes)
+            val tintColor = when (user.internshipStatus) {
+                SixternUser.STATUS_ACCEPTED ->
+                    androidx.core.content.ContextCompat.getColor(
+                        context, R.color.chip_accepted_bg
+                    )
+                SixternUser.STATUS_REJECTED ->
+                    androidx.core.content.ContextCompat.getColor(
+                        context, R.color.chip_rejected_bg
+                    )
+                else ->
+                    androidx.core.content.ContextCompat.getColor(
+                        context, R.color.chip_pending_bg
+                    )
+            }
+            binding.participantStatus.background.setTint(tintColor)
+            binding.participantStatus.setTextColor(
+                androidx.core.content.ContextCompat.getColor(context, textColorRes)
             )
 
             when (user.internshipStatus) {

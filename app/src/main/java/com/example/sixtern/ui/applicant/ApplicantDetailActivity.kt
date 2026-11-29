@@ -13,11 +13,13 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sixtern.R
+import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.Logbook
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityApplicantDetailBinding
+import com.example.sixtern.util.setupPullToRefresh
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Job
@@ -42,12 +44,30 @@ class ApplicantDetailViewModel(
     private val _logbooks = MutableLiveData<List<Logbook>>(emptyList())
     val logbooks: LiveData<List<Logbook>> = _logbooks
 
+    /** Penilaian mentor yang tersimpan (utk prefill form). */
+    private val _evaluation = MutableLiveData<Evaluation?>()
+    val evaluation: LiveData<Evaluation?> = _evaluation
+
+    /** Standar kompetensi dari prodi (`campus/info.competencies`). */
+    private val _competencies = MutableLiveData<List<String>>(emptyList())
+    val competencies: LiveData<List<String>> = _competencies
+
+    /** Status simpan penilaian mentor. */
+    private val _savingEval = MutableLiveData(false)
+    val savingEval: LiveData<Boolean> = _savingEval
+
     private var logbooksJob: Job? = null
 
     fun load(uid: String) {
         viewModelScope.launch {
             _loading.value = true
             _user.value = try { repository.getUser(uid) } catch (e: Exception) { null }
+            _evaluation.value = try {
+                internshipRepository.getEvaluation(uid)
+            } catch (e: Exception) { null }
+            _competencies.value = try {
+                repository.getCampusInfo()?.competencies.orEmpty()
+            } catch (e: Exception) { emptyList() }
             _loading.value = false
         }
         // Listener realtime: penilaian baru (setujui/revisi) langsung tampil
@@ -70,6 +90,40 @@ class ApplicantDetailViewModel(
                 _result.value = "Gagal menerima peserta: ${e.message}"
             }
             _loading.value = false
+        }
+    }
+
+    /**
+     * Simpan form penilaian mentor: validasi nilai 0-100 dulu, sisanya
+     * dibersihkan di repository (baris kosong dibuang, persen di-clamp).
+     */
+    fun saveMentorEvaluation(
+        uid: String,
+        scoreText: String,
+        plusPoints: List<String>,
+        competencyScores: Map<String, Double>,
+        notes: String
+    ) {
+        val score = scoreText.trim().replace(',', '.').toDoubleOrNull()
+        if (score == null || score !in 0.0..100.0) {
+            _result.value = "Nilai mentor harus angka 0–100"
+            return
+        }
+        viewModelScope.launch {
+            _savingEval.value = true
+            try {
+                _evaluation.value = internshipRepository.saveMentorEvaluation(
+                    studentId = uid,
+                    mentorScore = score,
+                    plusPoints = plusPoints,
+                    competencyScores = competencyScores,
+                    mentorNotes = notes
+                )
+                _result.value = "SAVED_EVAL"
+            } catch (e: Exception) {
+                _result.value = e.message ?: "Gagal menyimpan penilaian"
+            }
+            _savingEval.value = false
         }
     }
 
@@ -99,6 +153,19 @@ class ApplicantDetailActivity : AppCompatActivity() {
     private val viewModel: ApplicantDetailViewModel by viewModels()
     private lateinit var logbookAdapter: ApplicantLogbookAdapter
 
+    /** Baris input nilai plus (dinamis) + prefill guard agar data lama sekali isi. */
+    private val plusInputs = mutableListOf<android.widget.EditText>()
+    private var evalPrefilled = false
+
+    /** Baris kompetensi: nama -> (input persen, progress, label). */
+    private val competencyRows = mutableMapOf<String, CompetencyRow>()
+
+    private data class CompetencyRow(
+        val input: android.widget.EditText,
+        val progress: android.widget.ProgressBar,
+        val label: android.widget.TextView
+    )
+
     companion object {
         const val EXTRA_APPLICANT_UID = "extra_applicant_uid"
     }
@@ -111,6 +178,13 @@ class ApplicantDetailActivity : AppCompatActivity() {
         val applicantUid = intent.getStringExtra(EXTRA_APPLICANT_UID).orEmpty()
 
         binding.backButton.setOnClickListener { finish() }
+
+        // Pull-to-refresh: muat ulang profil peserta.
+        binding.swipeRefresh.setupPullToRefresh {
+            if (applicantUid.isNotBlank()) viewModel.load(applicantUid)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.user.observe(this) { binding.swipeRefresh.isRefreshing = false }
 
         logbookAdapter = ApplicantLogbookAdapter { logbook ->
             // Klik baris -> riwayat penilaian (mode mentor: ada tombol ke review).
@@ -130,22 +204,76 @@ class ApplicantDetailActivity : AppCompatActivity() {
             androidx.recyclerview.widget.LinearLayoutManager(this)
         binding.logbookRecycler.adapter = logbookAdapter
 
+        // Form penilaian mentor: grade realtime + baris dinamis + simpan.
+        ensurePlusRow("")
+        binding.addPlusButton.setOnClickListener {
+            if (plusInputs.size >= com.example.sixtern.data.model.MAX_PLUS_POINTS) {
+                Toast.makeText(
+                    this,
+                    getString(
+                        R.string.mentor_eval_plus_max,
+                        com.example.sixtern.data.model.MAX_PLUS_POINTS
+                    ),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else ensurePlusRow("")
+        }
+        binding.mentorScoreInput.addTextChangedListener(
+            object : android.text.TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?, start: Int, count: Int, after: Int
+                ) = Unit
+                override fun onTextChanged(
+                    s: CharSequence?, start: Int, before: Int, count: Int
+                ) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    renderMentorGrade(s?.toString().orEmpty())
+                }
+            }
+        )
+        binding.saveMentorEvalButton.setOnClickListener {
+            val scores = competencyRows.mapValues { (_, row) ->
+                row.input.text?.toString()?.trim()
+                    ?.replace(',', '.')?.toDoubleOrNull()
+                    ?.coerceIn(0.0, 100.0) ?: 0.0
+            }
+            viewModel.saveMentorEvaluation(
+                uid = applicantUid,
+                scoreText = binding.mentorScoreInput.text?.toString().orEmpty(),
+                plusPoints = plusInputs.map {
+                    it.text?.toString().orEmpty()
+                },
+                competencyScores = scores,
+                notes = binding.mentorNotesInput.text?.toString().orEmpty()
+            )
+        }
+        viewModel.savingEval.observe(this) { saving ->
+            binding.mentorEvalLoading.visibility =
+                if (saving) View.VISIBLE else View.GONE
+            binding.saveMentorEvalButton.isEnabled = !saving
+        }
+        viewModel.evaluation.observe(this) { maybePrefillEval() }
+        viewModel.competencies.observe(this) { buildCompetencyRows() }
+        viewModel.result.observe(this) { msg ->
+            if (msg != null) {
+                val text = if (msg == "SAVED_EVAL") {
+                    getString(R.string.mentor_eval_saved)
+                } else msg
+                Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+                viewModel.clearResult()
+            }
+        }
+
         viewModel.loading.observe(this) { loading ->
             binding.loadingIndicator.visibility = if (loading) View.VISIBLE else View.GONE
             binding.acceptButton.isEnabled = !loading
             binding.rejectButton.isEnabled = !loading
         }
 
-        viewModel.result.observe(this) { msg ->
-            if (msg != null) {
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
-                viewModel.clearResult()
-            }
-        }
-
         viewModel.user.observe(this) { user ->
             if (user == null) return@observe
             renderProfile(user)
+            renderMentorEvalCard(user)
         }
 
         // Log penilaian logbook (realtime): ringkasan + daftar berubah otomatis
@@ -278,6 +406,143 @@ class ApplicantDetailActivity : AppCompatActivity() {
         binding.logbookRecycler.visibility =
             if (logbooks.isEmpty()) View.GONE else View.VISIBLE
         logbookAdapter.submitList(logbooks)
+    }
+
+    /**
+     * Kartu penilaian mentor: hanya peserta diterima yang bisa dinilai.
+     * Data lama (nilai/plus/kompetensi/catatan) tampil otomatis bila ada.
+     */
+    private fun renderMentorEvalCard(user: SixternUser) {
+        val accepted = user.internshipStatus == SixternUser.STATUS_ACCEPTED
+        binding.mentorEvalCard.visibility = if (accepted) View.VISIBLE else View.GONE
+        if (accepted) maybePrefillEval()
+    }
+
+    /** Grade A/B/C/D realtime: hanya tampil setelah nilai valid terisi. */
+    private fun renderMentorGrade(raw: String) {
+        val score = raw.trim().replace(',', '.').toDoubleOrNull()
+        if (score == null || score !in 0.0..100.0) {
+            binding.mentorGradeText.visibility = View.GONE
+            return
+        }
+        binding.mentorGradeText.visibility = View.VISIBLE
+        binding.mentorGradeText.text = getString(
+            R.string.mentor_eval_grade_label,
+            com.example.sixtern.data.model.mentorGradeOf(score)
+        )
+    }
+
+    /** Tambah satu baris input nilai plus (hint dinamis per nomor). */
+    private fun ensurePlusRow(fill: String) {
+        val row = layoutInflater.inflate(
+            R.layout.item_mentor_plus, binding.plusPointsBox, false
+        )
+        val input: android.widget.EditText = row.findViewById(R.id.plusInput)
+        val del: android.widget.ImageButton = row.findViewById(R.id.plusDeleteButton)
+        input.hint = getString(R.string.mentor_eval_plus_item_hint, plusInputs.size + 1)
+        input.filters = arrayOf(
+            android.text.InputFilter.LengthFilter(
+                com.example.sixtern.data.model.MAX_PLUS_POINT_LEN
+            )
+        )
+        input.setText(fill)
+        del.setOnClickListener {
+            if (plusInputs.size <= 1) {
+                input.setText("")
+                Toast.makeText(
+                    this, getString(R.string.mentor_eval_plus_min), Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                binding.plusPointsBox.removeView(row)
+                plusInputs.remove(input)
+                renumberPlusRows()
+            }
+        }
+        binding.plusPointsBox.addView(row)
+        plusInputs.add(input)
+    }
+
+    /**
+     * Bangun baris kompetensi dari standar prodi + prefill persen lama.
+     * ProgressBar + label persen update realtime saat mengetik.
+     */
+    private fun buildCompetencyRows() {
+        val standards = viewModel.competencies.value.orEmpty()
+            .map { it.trim() }.filter { it.isNotEmpty() }
+        val saved = viewModel.evaluation.value?.competencyScores.orEmpty()
+        binding.competencyBox.removeAllViews()
+        competencyRows.clear()
+        binding.competencyEmptyText.visibility =
+            if (standards.isEmpty()) View.VISIBLE else View.GONE
+        standards.forEach { name ->
+            val row = layoutInflater.inflate(
+                R.layout.item_mentor_competency, binding.competencyBox, false
+            )
+            val nameText: android.widget.TextView = row.findViewById(R.id.competencyName)
+            val input: android.widget.EditText = row.findViewById(R.id.competencyInput)
+            val progress: android.widget.ProgressBar =
+                row.findViewById(R.id.competencyProgress)
+            val label: android.widget.TextView =
+                row.findViewById(R.id.competencyPercentLabel)
+            nameText.text = name
+            input.hint = getString(R.string.mentor_eval_competency_percent_hint)
+            val initial = saved[name]?.toInt()?.coerceIn(0, 100) ?: 0
+            if (initial > 0) input.setText(initial.toString())
+            progress.progress = initial
+            label.text = getString(R.string.mentor_eval_competency_percent, initial)
+            input.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?, start: Int, count: Int, after: Int
+                ) = Unit
+                override fun onTextChanged(
+                    s: CharSequence?, start: Int, before: Int, count: Int
+                ) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val pct = com.example.sixtern.data.model
+                        .competencyPercentOrNull(s?.toString().orEmpty()) ?: 0
+                    progress.progress = pct
+                    label.text = getString(
+                        R.string.mentor_eval_competency_percent, pct
+                    )
+                }
+            })
+            binding.competencyBox.addView(row)
+            competencyRows[name] = CompetencyRow(input, progress, label)
+        }
+    }
+
+    private fun renumberPlusRows() {
+        plusInputs.forEachIndexed { i, input ->
+            input.hint = getString(R.string.mentor_eval_plus_item_hint, i + 1)
+        }
+    }
+
+    /**
+     * Prefill form dari dokumen evaluasi lama: nilai + grade, baris plus,
+     * persen kompetensi, dan catatan. Dijaga sekali isi agar ketikan mentor
+     * tidak tertimpa observer.
+     */
+    private fun maybePrefillEval() {
+        if (evalPrefilled) return
+        val eval = viewModel.evaluation.value ?: return
+        if (binding.mentorEvalCard.visibility != View.VISIBLE) return
+        if (viewModel.competencies.value == null) return
+        evalPrefilled = true
+        if (eval.mentorScore > 0) {
+            val text = if (eval.mentorScore % 1.0 == 0.0) {
+                eval.mentorScore.toInt().toString()
+            } else eval.mentorScore.toString()
+            binding.mentorScoreInput.setText(text)
+            renderMentorGrade(text)
+        }
+        binding.plusPointsBox.removeAllViews()
+        plusInputs.clear()
+        if (eval.plusPoints.isEmpty()) ensurePlusRow("")
+        else eval.plusPoints.forEach { ensurePlusRow(it) }
+        buildCompetencyRows()
+        if (eval.mentorNotes.isNotBlank()) {
+            binding.mentorNotesInput.setText(eval.mentorNotes)
+        }
     }
 
     private fun showRejectDialog(user: SixternUser) {

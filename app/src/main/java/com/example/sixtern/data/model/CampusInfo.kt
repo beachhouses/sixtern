@@ -12,7 +12,13 @@ data class CampusInfo(
     val website: String = "",
     val description: String = "",
     /** Logo kampus, Base64 kecil (data URI) — pola yang sama dengan logo perusahaan. */
-    val logoUrl: String = ""
+    val logoUrl: String = "",
+    /**
+     * Standar capaian kompetensi yang ditambah prodi, mis. "Keterampilan Teknis
+     * & UI/UX", "Komunikasi dan Kolaborasi Tim". Mentor mengisi persen tiap
+     * item ini di form penilaian peserta.
+     */
+    val competencies: List<String> = emptyList(),
 ) {
     companion object {
         const val COLLECTION = "campus"

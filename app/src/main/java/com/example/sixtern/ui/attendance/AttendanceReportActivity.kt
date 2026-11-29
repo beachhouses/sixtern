@@ -122,7 +122,7 @@ class AttendanceReportAdapter : ListAdapter<Attendance, AttendanceReportAdapter.
             } else {
                 holder.lateText.text = ctx.getString(R.string.attendance_ontime)
                 holder.lateText.setTextColor(
-                    ContextCompat.getColor(ctx, R.color.sixtern_green)
+                    ContextCompat.getColor(ctx, R.color.sixtern_success_green)
                 )
             }
             holder.lateText.visibility = View.VISIBLE
@@ -134,7 +134,7 @@ class AttendanceReportAdapter : ListAdapter<Attendance, AttendanceReportAdapter.
         if (item.isValid) {
             holder.radiusText.text = ctx.getString(R.string.attendance_in_radius)
             holder.radiusText.setTextColor(
-                ContextCompat.getColor(ctx, R.color.sixtern_green)
+                ContextCompat.getColor(ctx, R.color.sixtern_success_green)
             )
         } else {
             holder.radiusText.text = ctx.getString(R.string.attendance_out_radius)
@@ -175,7 +175,7 @@ class AttendanceReportActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
 
-        binding.swipeRefresh.setColorSchemeResources(R.color.login_button, R.color.sixtern_green)
+        binding.swipeRefresh.setColorSchemeResources(R.color.login_button, R.color.sixtern_success_green)
         binding.swipeRefresh.setOnRefreshListener {
             if (studentId.isNotBlank()) viewModel.load(studentId, fromRefresh = true)
         }

@@ -21,6 +21,7 @@ import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityProdiProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.profile.MentorProfileViewModel
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
 class ProdiProfileViewModel(
@@ -83,6 +84,10 @@ class ProdiProfileActivity : AppCompatActivity() {
     /** Logo Base64 yang baru dipilih (belum disimpan). */
     private var pendingLogo: String? = null
 
+    /** Baris input standar kompetensi (dinamis, pola benefit perusahaan). */
+    private val competencyInputs = mutableListOf<android.widget.EditText>()
+    private var competencyPrefilled = false
+
     private val pickLogo = registerForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -110,6 +115,18 @@ class ProdiProfileActivity : AppCompatActivity() {
 
         binding.accountNameText.text = name.ifBlank { "-" }
 
+        // Standar kompetensi: baris dinamis tambah/hapus + validasi batas.
+        ensureCompetencyRow("")
+        binding.addCompetencyButton.setOnClickListener {
+            val max = com.example.sixtern.data.model.MAX_COMPETENCIES
+            if (competencyInputs.size >= max) {
+                Toast.makeText(
+                    this, getString(R.string.prodi_competency_max, max),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else ensureCompetencyRow("")
+        }
+
         viewModel.message.observe(this) { msg ->
             if (msg != null) {
                 val text = if (msg == "SAVED") {
@@ -134,12 +151,28 @@ class ProdiProfileActivity : AppCompatActivity() {
             binding.websiteInput.setText(info.website)
             binding.descriptionInput.setText(info.description)
             if (info.logoUrl.isNotBlank()) showLogo(info.logoUrl)
+            // Prefill kompetensi sekali saja agar ketikan tidak tertimpa.
+            if (!competencyPrefilled) {
+                competencyPrefilled = true
+                setCompetencyRows(info.competencies)
+            }
         }
 
         binding.logoButton.setOnClickListener { pickLogo.launch("image/*") }
 
         binding.saveButton.setOnClickListener {
             val existing = viewModel.campus.value
+            val competencies = competencyInputs.map {
+                it.text?.toString()?.trim().orEmpty()
+            }.filter { it.isNotEmpty() }
+            val maxItems = com.example.sixtern.data.model.MAX_COMPETENCIES
+            if (competencies.size > maxItems) {
+                Toast.makeText(
+                    this, getString(R.string.prodi_competency_max, maxItems),
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
             val info = CampusInfo(
                 campusName = binding.campusNameInput.text?.toString()?.trim().orEmpty(),
                 prodiName = binding.prodiNameInput.text?.toString()?.trim().orEmpty(),
@@ -147,7 +180,10 @@ class ProdiProfileActivity : AppCompatActivity() {
                 address = binding.addressInput.text?.toString()?.trim().orEmpty(),
                 website = binding.websiteInput.text?.toString()?.trim().orEmpty(),
                 description = binding.descriptionInput.text?.toString()?.trim().orEmpty(),
-                logoUrl = pendingLogo ?: existing?.logoUrl.orEmpty()
+                logoUrl = pendingLogo ?: existing?.logoUrl.orEmpty(),
+                competencies = competencies.filter {
+                    it.length <= com.example.sixtern.data.model.MAX_COMPETENCY_LEN
+                }
             )
             if (info.campusName.isBlank() || info.prodiName.isBlank()) {
                 Toast.makeText(this, getString(R.string.prodi_profile_required), Toast.LENGTH_SHORT).show()
@@ -177,6 +213,10 @@ class ProdiProfileActivity : AppCompatActivity() {
         if (uid.isNotBlank()) viewModel.loadUser(uid)
 
         viewModel.loadCampus()
+
+        // Pull-to-refresh: muat ulang profil kampus.
+        binding.swipeRefresh.setupPullToRefresh { viewModel.loadCampus() }
+        viewModel.campus.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     private fun showLogo(dataUri: String) {
@@ -184,6 +224,56 @@ class ProdiProfileActivity : AppCompatActivity() {
         if (bmp != null) {
             binding.campusLogo.setImageBitmap(bmp)
             binding.campusLogo.setPadding(0, 0, 0, 0)
+        }
+    }
+
+    // ---------- Standar kompetensi (dinamis, pola benefit mentor) ----------
+
+    private fun ensureCompetencyRow(fill: String) {
+        val row = layoutInflater.inflate(
+            R.layout.item_prodi_competency, binding.competencyBox, false
+        )
+        val input: android.widget.EditText = row.findViewById(R.id.competencyInput)
+        val del: android.widget.ImageButton =
+            row.findViewById(R.id.competencyDeleteButton)
+        input.hint = getString(
+            R.string.prodi_competency_item_hint, competencyInputs.size + 1
+        )
+        input.filters = arrayOf(
+            android.text.InputFilter.LengthFilter(
+                com.example.sixtern.data.model.MAX_COMPETENCY_LEN
+            )
+        )
+        input.setText(fill)
+        del.setOnClickListener {
+            if (competencyInputs.size <= 1) {
+                input.setText("")
+                Toast.makeText(
+                    this, getString(R.string.prodi_competency_min),
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                binding.competencyBox.removeView(row)
+                competencyInputs.remove(input)
+                renumberCompetencyRows()
+            }
+        }
+        binding.competencyBox.addView(row)
+        competencyInputs.add(input)
+    }
+
+    private fun setCompetencyRows(items: List<String>) {
+        binding.competencyBox.removeAllViews()
+        competencyInputs.clear()
+        val clean = items.map { it.trim() }.filter { it.isNotEmpty() }
+        if (clean.isEmpty()) ensureCompetencyRow("")
+        else clean.take(com.example.sixtern.data.model.MAX_COMPETENCIES)
+            .forEach { ensureCompetencyRow(it) }
+    }
+
+    private fun renumberCompetencyRows() {
+        competencyInputs.forEachIndexed { i, input ->
+            input.hint = getString(R.string.prodi_competency_item_hint, i + 1)
         }
     }
 }

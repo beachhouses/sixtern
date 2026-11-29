@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Satu baris input nilai plus di form penilaian mentor (dinamis tambah/hapus). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <EditText
+        android:id="@+id/plusInput"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_login_input"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLength="200"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:textColor="@color/login_text_primary"
+        android:textColorHint="@color/login_text_secondary"
+        android:textSize="14sp" />
+
+    <ImageButton
+        android:id="@+id/plusDeleteButton"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_icon_circle"
+        android:contentDescription="@string/mentor_eval_plus_remove"
+        android:padding="10dp"
+        android:src="@android:drawable/ic_menu_close_clear_cancel" />
+</LinearLayout>

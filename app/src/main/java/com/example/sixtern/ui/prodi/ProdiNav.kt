@@ -19,6 +19,9 @@ object ProdiNav {
         uid: String,
         userName: String = ""
     ) {
+        // Label semua tab wajib selalu terlihat (mode AUTO menyembunyikan
+        // label tab non-aktif saat item > 3).
+        bar.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
         bar.selectedItemId = selectedItemId
         bar.setOnItemSelectedListener { item ->
             if (item.itemId == selectedItemId) return@setOnItemSelectedListener true

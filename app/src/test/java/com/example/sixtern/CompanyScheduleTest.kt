@@ -5,6 +5,13 @@ import com.example.sixtern.data.model.DailyLogbookStatus
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.model.WorkDaySchedule
 import com.example.sixtern.data.model.activeDays
+import com.example.sixtern.data.model.attendancePercentage
+import com.example.sixtern.data.model.competencyPercentOrNull
+import com.example.sixtern.data.model.countWorkdays
+import com.example.sixtern.data.model.gradeOf
+import com.example.sixtern.data.model.mentorGradeOf
+import com.example.sixtern.data.model.predicateOf
+import com.example.sixtern.data.model.weightedTotal
 import com.example.sixtern.data.model.dailyLogbookStatus
 import com.example.sixtern.data.model.endTimeForToday
 import com.example.sixtern.data.model.scheduleSummary
@@ -188,11 +195,77 @@ class CompanyScheduleTest {
     }
 
     @Test
+    fun attendancePercentage_countsPresentOverElapsed() {
+        assertEquals(50, attendancePercentage(presentDays = 5, elapsedDays = 10))
+        assertEquals(100, attendancePercentage(presentDays = 10, elapsedDays = 10))
+        // Kelebihan hari tetap dijepit 100; belum berjalan / belum hadir -> 0.
+        assertEquals(100, attendancePercentage(presentDays = 12, elapsedDays = 10))
+        assertEquals(0, attendancePercentage(presentDays = 0, elapsedDays = 10))
+        assertEquals(0, attendancePercentage(presentDays = 5, elapsedDays = 0))
+    }
+
+    @Test
+    fun countWorkdays_skipsWeekendsForMonFriCompany() {
+        val monFri = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat")
+        val fmt = java.text.SimpleDateFormat(SixternUser.DATE_PATTERN, java.util.Locale.US)
+        // Minggu pertama Juli 2026: 1=Senin … 5=Jumat, 6-7=Sabtu/Minggu.
+        val fridayNoon = fmt.parse("2026-07-03")!!.time + 12 * 60 * 60 * 1000
+        // Total 7 hari kalender -> hanya 5 hari kerja; berjalan s/d Jumat = 3.
+        val (elapsed, total) =
+            countWorkdays("2026-07-01", "2026-07-07", monFri, fridayNoon)
+        assertEquals(5, total)
+        assertEquals(3, elapsed)
+        // Setelah periode selesai: elapsed menyusul total (5, bukan 7).
+        val after = fmt.parse("2026-07-08")!!.time + 12 * 60 * 60 * 1000
+        val (e2, t2) = countWorkdays("2026-07-01", "2026-07-07", monFri, after)
+        assertEquals(5, t2)
+        assertEquals(5, e2)
+        // Sebelum mulai: belum ada hari berjalan, tapi total 5 hari kerja.
+        val before = fmt.parse("2026-06-01")!!.time
+        assertEquals(0 to 5, countWorkdays("2026-07-01", "2026-07-07", monFri, before))
+        assertEquals(0 to 0, countWorkdays("", "2026-07-07", monFri, fridayNoon))
+        assertEquals(0 to 0, countWorkdays("2026-07-01", "2026-07-07", emptyList(), fridayNoon))
+    }
+
+    @Test
+    fun evaluationHelpers_weightGradePredicate() {
+        // 50% mentor + 30% dospem + 20% presensi (pola mockup evaluasi).
+        assertEquals(94.45, weightedTotal(94.5, 92.0, 98.0), 0.001)
+        assertEquals("A", gradeOf(94.45))
+        assertEquals("A+", gradeOf(98.0))
+        assertEquals("Sangat Memuaskan", predicateOf(94.45))
+        assertEquals("Memuaskan", predicateOf(82.0))
+    }
+
+    @Test
     fun logbookHtml_detectsTaggedText() {
         // Teks ber-tag dari toolbar -> disimpan apa adanya (tanpa framework).
         assertTrue(LogbookFormActivity.containsHtmlTag("Kerja <b>bagus</b> hari ini"))
         assertTrue(LogbookFormActivity.containsHtmlTag("<ul><li>satu</li></ul>"))
         assertFalse(LogbookFormActivity.containsHtmlTag("Hari ini magang biasa"))
         assertFalse(LogbookFormActivity.containsHtmlTag(""))
+    }
+
+    @Test
+    fun mentorGradeOf_mapsScoreToABCD() {
+        // Batas form penilaian mentor: A >= 85, B >= 70, C >= 55, D sisanya.
+        assertEquals("A", mentorGradeOf(100.0))
+        assertEquals("A", mentorGradeOf(85.0))
+        assertEquals("B", mentorGradeOf(84.9))
+        assertEquals("B", mentorGradeOf(70.0))
+        assertEquals("C", mentorGradeOf(69.9))
+        assertEquals("C", mentorGradeOf(55.0))
+        assertEquals("D", mentorGradeOf(54.9))
+        assertEquals("D", mentorGradeOf(0.0))
+    }
+
+    @Test
+    fun competencyPercentOrNull_clampsAndRejects() {
+        assertEquals(85, competencyPercentOrNull("85"))
+        assertEquals(100, competencyPercentOrNull("150"))
+        assertEquals(0, competencyPercentOrNull("-5"))
+        // Kosong / tidak valid -> null agar form tampilkan 0 & pesan grade.
+        assertNull(competencyPercentOrNull(""))
+        assertNull(competencyPercentOrNull("bagus"))
     }
 }

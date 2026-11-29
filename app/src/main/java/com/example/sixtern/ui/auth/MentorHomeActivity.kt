@@ -16,6 +16,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityMentorHomeBinding
 import com.example.sixtern.ui.profile.MentorProfileActivity
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -133,6 +134,15 @@ class MentorHomeActivity : AppCompatActivity() {
         binding.mentorNav.itemIconTintList = null
         MentorNav.setup(binding.mentorNav, this, R.id.nav_home, uid, name)
 
+        // Pull-to-refresh: muat ulang beranda mentor.
+        binding.swipeRefresh.setupPullToRefresh {
+            val uidNow = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
+            if (uidNow.isNotBlank()) viewModel.load(uidNow)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.applicants.observe(this) { binding.swipeRefresh.isRefreshing = false }
+        viewModel.company.observe(this) { binding.swipeRefresh.isRefreshing = false }
+
         viewModel.company.observe(this) { company ->
             binding.companyStatusText.text = if (company == null) {
                 getString(R.string.mentor_home_company_empty)
@@ -154,7 +164,7 @@ class MentorHomeActivity : AppCompatActivity() {
                         getString(R.string.mentor_company_verified)
                     binding.companyVerifiedText.setTextColor(
                         androidx.core.content.ContextCompat.getColor(
-                            this, R.color.sixtern_green_deep
+                            this, R.color.sixtern_success_green
                         )
                     )
                 } else {

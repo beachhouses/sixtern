@@ -4,6 +4,9 @@ import com.example.sixtern.data.model.Attendance
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.Logbook
+import com.example.sixtern.data.model.MAX_MENTOR_NOTES_LEN
+import com.example.sixtern.data.model.MAX_PLUS_POINTS
+import com.example.sixtern.data.model.MAX_PLUS_POINT_LEN
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -285,6 +288,109 @@ class InternshipRepository(
             .limit(1)
             .get()
             .await()
-        return snapshot.toObjects(Evaluation::class.java).firstOrNull()
+        val doc = snapshot.documents.firstOrNull() ?: return null
+        return normalizeEvaluation(doc.id, doc.data)
+    }
+
+    /**
+     * Simpan penilaian mentor untuk satu peserta: nilai 0-100 + daftar nilai
+     * plus + persen tiap kompetensi + catatan umum. Dokumen evaluasi dicari
+     * by studentId; bila belum ada, dibuat baru (status draft). Field skor
+     * lain (dospem/presensi/total) dipertahankan apa adanya.
+     */
+    suspend fun saveMentorEvaluation(
+        studentId: String,
+        mentorScore: Double,
+        plusPoints: List<String>,
+        competencyScores: Map<String, Double>,
+        mentorNotes: String
+    ): Evaluation {
+        require(studentId.isNotBlank()) { "studentId wajib diisi" }
+        require(mentorScore in 0.0..100.0) { "Nilai mentor harus 0-100" }
+        val cleanPlus = plusPoints.map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .take(MAX_PLUS_POINTS)
+        require(cleanPlus.all { it.length <= MAX_PLUS_POINT_LEN }) {
+            "Tiap nilai plus maksimal $MAX_PLUS_POINT_LEN karakter"
+        }
+        require(mentorNotes.length <= MAX_MENTOR_NOTES_LEN) {
+            "Catatan umum maksimal $MAX_MENTOR_NOTES_LEN karakter"
+        }
+        val cleanScores = competencyScores.mapValues { (_, v) ->
+            v.coerceIn(0.0, 100.0)
+        }.filterKeys { it.isNotBlank() }
+        val snapshot = firestore.collection(Evaluation.COLLECTION)
+            .whereEqualTo("studentId", studentId)
+            .limit(1)
+            .get()
+            .await()
+        val doc = snapshot.documents.firstOrNull()
+        val existing = doc?.let { normalizeEvaluation(it.id, it.data) }
+        val ref = doc?.reference
+            ?: firestore.collection(Evaluation.COLLECTION).document()
+        val merged = (existing ?: Evaluation(id = ref.id, studentId = studentId)).copy(
+            id = ref.id,
+            studentId = studentId,
+            mentorScore = mentorScore,
+            plusPoints = cleanPlus,
+            competencyScores = cleanScores,
+            mentorNotes = mentorNotes.trim()
+        )
+        ref.set(
+            mapOf(
+                "id" to merged.id,
+                "studentId" to merged.studentId,
+                "mentorScore" to merged.mentorScore,
+                "supervisorScore" to merged.supervisorScore,
+                "attendanceLogbookScore" to merged.attendanceLogbookScore,
+                "totalScore" to merged.totalScore,
+                "transcriptUrl" to merged.transcriptUrl,
+                "status" to merged.status,
+                "plusPoints" to merged.plusPoints,
+                "competencyScores" to merged.competencyScores,
+                "mentorNotes" to merged.mentorNotes
+            )
+        ).await()
+        return merged
+    }
+
+    /**
+     * Normalisasi dokumen evaluations agar format lama (tanpa field baru)
+     * tetap terbaca: plusPoints string/lupa, competencyScores angka campur.
+     */
+    private fun normalizeEvaluation(id: String, data: Map<String, Any?>?): Evaluation {
+        if (data == null) return Evaluation(id = id)
+        fun num(key: String): Double = (data[key] as? Number)?.toDouble() ?: 0.0
+        @Suppress("UNCHECKED_CAST")
+        val plusRaw = data["plusPoints"]
+        val plus = when (plusRaw) {
+            is List<*> -> plusRaw.filterIsInstance<String>()
+                .map { it.trim() }.filter { it.isNotEmpty() }
+            is String -> plusRaw.split(",", ";", "\n")
+                .map { it.trim() }.filter { it.isNotEmpty() }
+            else -> emptyList()
+        }
+        @Suppress("UNCHECKED_CAST")
+        val scoreRaw = data["competencyScores"] as? Map<*, *>
+        val scores = scoreRaw?.mapNotNull { (k, v) ->
+            val name = (k as? String)?.trim().orEmpty()
+            if (name.isBlank()) return@mapNotNull null
+            val pct = (v as? Number)?.toDouble() ?: return@mapNotNull null
+            name to pct.coerceIn(0.0, 100.0)
+        }?.toMap().orEmpty()
+        return Evaluation(
+            id = (data["id"] as? String).orEmpty().ifBlank { id },
+            studentId = (data["studentId"] as? String).orEmpty(),
+            mentorScore = num("mentorScore"),
+            supervisorScore = num("supervisorScore"),
+            attendanceLogbookScore = num("attendanceLogbookScore"),
+            totalScore = num("totalScore"),
+            transcriptUrl = data["transcriptUrl"] as? String,
+            status = (data["status"] as? String).orEmpty()
+                .ifBlank { Evaluation.STATUS_DRAFT },
+            plusPoints = plus,
+            competencyScores = scores,
+            mentorNotes = (data["mentorNotes"] as? String).orEmpty()
+        )
     }
 }

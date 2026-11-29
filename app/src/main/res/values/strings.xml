@@ -78,7 +78,11 @@
     <string name="no_company">Belum memilih tempat magang</string>
     <string name="check_in">Absensi Masuk</string>
     <string name="check_out">Absensi Pulang</string>
+    <!-- Teks tombol absen selama proses simpan berjalan (loading). -->
+    <string name="attendance_saving">Menyimpan…</string>
     <string name="stat_logbook">Logbook</string>
+    <string name="stat_attendance">Kehadiran</string>
+    <string name="stat_attendance_value">%1$d%%</string>
     <string name="stat_mentor">Nilai Mentor</string>
     <string name="location_denied">Izin lokasi ditolak, absensi butuh lokasi</string>
     <string name="attendance_valid">Absensi %1$s tercatat valid</string>
@@ -104,7 +108,7 @@
     <string name="menu_home">Beranda</string>
     <string name="menu_participants">Peserta</string>
     <string name="menu_logbook">Logbook</string>
-    <string name="menu_evaluation">Nilai</string>
+    <string name="menu_evaluation">Evaluasi</string>
     <string name="menu_profile">Profil</string>
     <string name="menu_account">Akun</string>
     <string name="menu_notification">Notifikasi</string>
@@ -118,6 +122,9 @@
     <string name="participants_filter_pending">Menunggu (%1$d)</string>
     <string name="participants_filter_accepted">Diterima (%1$d)</string>
     <string name="participants_filter_rejected">Ditolak (%1$d)</string>
+    <string name="participants_status_pending">Menunggu</string>
+    <string name="participants_status_accepted">Diterima</string>
+    <string name="participants_status_rejected">Ditolak</string>
     <string name="participants_card_title">Daftar Peserta</string>
     <string name="participants_empty">Belum ada peserta magang di perusahaanmu.</string>
     <string name="participants_empty_filter">Tidak ada peserta yang cocok dengan filter ini.</string>
@@ -175,8 +182,38 @@
     <string name="mentor_nav_pending_blocked">Pengelolaan peserta magang terbuka setelah verifikasi prodi selesai</string>
     <string name="register_mentor_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi — sementara itu kamu tetap bisa melengkapi profil perusahaan.</string>
     <string name="eval_mentor_label">Pembimbing Lapangan</string>
-    <string name="eval_supervisor_label">Dosen Pembimbing</string>
-    <string name="eval_attendance_label">Presensi &amp; Logbook</string>
+    <string name="eval_supervisor_label">Dosen Pembimbing Kampus</string>
+    <string name="eval_attendance_label">Presensi &amp; Logbook Sistem</string>
+    <!-- Layar evaluasi ala mockup evaluasi.png -->
+    <string name="eval_header_top">HASIL EVALUASI MAGANG</string>
+    <string name="eval_header_program">MBKM</string>
+    <string name="eval_validated">Resmi Tervalidasi</string>
+    <string name="eval_draft_badge">Menunggu Validasi Prodi</string>
+    <string name="eval_transcript_title">Transkrip\nKumulatif</string>
+    <string name="eval_average_label">Rata-Rata Akhir</string>
+    <string name="eval_average_value">%1$s</string>
+    <string name="eval_average_max">/100</string>
+    <string name="eval_grade_label">Grade %1$s</string>
+    <string name="eval_sks_label">Kelayakan 20 SKS Penuh</string>
+    <string name="eval_sks_done">TERPENUHI (%1$d%%)</string>
+    <string name="eval_sks_pending">BELUM (%1$d%%)</string>
+    <string name="eval_threshold_ok">Nilai di atas ambang batas prodi (Min. 80.0)</string>
+    <string name="eval_threshold_fail">Nilai di bawah ambang batas prodi (Min. 80.0)</string>
+    <string name="eval_tri_title">Penilaian Tri–Partit</string>
+    <string name="eval_tri_subtitle">3 Komponen Resmi</string>
+    <string name="eval_weight_mentor">Bobot Evaluasi: 50%%</string>
+    <string name="eval_weight_supervisor">Bobot Evaluasi: 30%%</string>
+    <string name="eval_weight_attendance">Bobot Evaluasi: 20%%</string>
+    <string name="eval_grade_small">Grade %1$s</string>
+    <string name="eval_bullet_mentor_1">Disiplin kerja industri &amp; ketepatan target sprint</string>
+    <string name="eval_bullet_mentor_2">Inisiatif tinggi &amp; integrasi tim lintas divisi</string>
+    <string name="eval_bullet_mentor_3">Hasil kerja riil: 4 modul design system rampung</string>
+    <string name="eval_bullet_supervisor_1">Ketercapaian Capaian Pembelajaran Lulusan (CPL)</string>
+    <string name="eval_bullet_supervisor_2">Konsistensi bimbingan berkala &amp; laporan kemajuan</string>
+    <string name="eval_bullet_attendance_1">Validasi radius Geofence GPS presensi: %1$d%% tepat</string>
+    <string name="eval_bullet_attendance_2">Kepatuhan submit logbook harian: %1$d dari %2$d hari</string>
+    <string name="eval_empty_title">Belum Ada Nilai</string>
+    <string name="eval_empty_message">Nilai evaluasimu belum diisi oleh mentor/prodi. Cek kembali nanti.</string>
     <!-- Profil mahasiswa -->
     <string name="student_profile_edit_title">Edit Profil</string>
     <string name="applicant_detail_title">Detail Peserta</string>
@@ -329,6 +366,7 @@
     <!-- ===================== Absensi ===================== -->
     <string name="attendance_report_title">Laporan Absensi</string>
     <string name="attendance_report_button">📋 Lihat Laporan Absensi</string>
+    <string name="attendance_report_button_noemoji">Lihat Laporan Absensi</string>
     <string name="attendance_report_empty_title">Belum Ada Absensi</string>
     <string name="attendance_report_empty">Mahasiswa ini belum melakukan absensi sama sekali.</string>
     <string name="attendance_summary_title">Ringkasan Absensi</string>
@@ -386,6 +424,36 @@
     <string name="logbook_attachment_pick_any">Sematkan file (opsional)</string>
     <string name="logbook_attachment_hint">Gambar atau PDF, boleh dikosongkan</string>
     <string name="logbook_attachment_name">Lampiran: %1$s</string>
+    <!-- ===================== Penilaian mentor per peserta ===================== -->
+    <string name="mentor_eval_title">Penilaian Mentor</string>
+    <string name="mentor_eval_score_label">Nilai Mentor (0–100)</string>
+    <string name="mentor_eval_score_hint">Contoh: 85</string>
+    <string name="mentor_eval_grade_label">Grade: %1$s</string>
+    <string name="mentor_eval_score_invalid">Nilai mentor harus angka 0–100</string>
+    <string name="mentor_eval_plus_label">Nilai Plus Peserta</string>
+    <string name="mentor_eval_plus_item_hint">Nilai plus %1$d (mis. Disiplin tinggi)</string>
+    <string name="mentor_eval_plus_add">+ Tambah nilai plus</string>
+    <string name="mentor_eval_plus_remove">Hapus nilai plus</string>
+    <string name="mentor_eval_plus_max">Maksimal %1$d nilai plus</string>
+    <string name="mentor_eval_plus_min">Minimal 1 baris nilai plus</string>
+    <string name="mentor_eval_competency_label">Capaian Kompetensi</string>
+    <string name="mentor_eval_competency_empty">Prodi belum menambahkan standar kompetensi.</string>
+    <string name="mentor_eval_competency_percent_hint">0–100</string>
+    <string name="mentor_eval_competency_percent">%1$d%%</string>
+    <string name="mentor_eval_notes_label">Catatan Umum Mentor</string>
+    <string name="mentor_eval_notes_hint">Tulis catatan umum untuk peserta…</string>
+    <string name="mentor_eval_save">Simpan Penilaian</string>
+    <string name="mentor_eval_saved">Penilaian mentor tersimpan.</string>
+    <string name="mentor_eval_empty">Belum ada penilaian mentor.</string>
+    <string name="mentor_eval_score_summary">Nilai mentor: %1$s (Grade %2$s)</string>
+    <!-- Standar kompetensi milik prodi (kartu di profil prodi) -->
+    <string name="prodi_competency_title">Standar Kompetensi</string>
+    <string name="prodi_competency_desc">Daftar capaian kompetensi yang wajib dinilai mentor untuk tiap peserta (mis. Keterampilan Teknis &amp; UI/UX).</string>
+    <string name="prodi_competency_item_hint">Kompetensi %1$d (mis. Komunikasi dan Kolaborasi Tim)</string>
+    <string name="prodi_competency_add">+ Tambah kompetensi</string>
+    <string name="prodi_competency_remove">Hapus kompetensi</string>
+    <string name="prodi_competency_max">Maksimal %1$d kompetensi</string>
+    <string name="prodi_competency_min">Minimal 1 baris kompetensi</string>
     <string name="logbook_desc_label">Deskripsi kegiatan magang</string>
     <string name="logbook_form_mentor_notes">Catatan Mentor (read-only)</string>
     <!-- Notifikasi mentor -->

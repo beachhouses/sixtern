@@ -24,6 +24,7 @@ import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityCompanyDetailBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.profile.MentorProfileViewModel
+import com.example.sixtern.util.setupPullToRefresh
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -163,6 +164,11 @@ class CompanyDetailActivity : AppCompatActivity() {
         }
 
         viewModel.load(companyId, uid)
+        binding.swipeRefresh.setupPullToRefresh {
+            if (companyId.isNotBlank()) viewModel.load(companyId, uid)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.state.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     /**

@@ -15,6 +15,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityLogbookReviewDetailBinding
+import com.example.sixtern.util.setupPullToRefresh
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -146,6 +147,13 @@ class LogbookReviewDetailActivity : AppCompatActivity() {
         }
 
         if (logbookId.isNotBlank()) viewModel.load(logbookId)
+
+        // Pull-to-refresh: muat ulang detail review.
+        binding.swipeRefresh.setupPullToRefresh {
+            if (logbookId.isNotBlank()) viewModel.load(logbookId)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.state.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     private fun render(state: LogbookReviewState.Loaded) {

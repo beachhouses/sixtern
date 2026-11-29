@@ -26,7 +26,7 @@ object StudentNav {
             val badge = bar.getOrCreateBadge(itemId)
             badge.isVisible = true
             badge.number = count
-            badge.backgroundColor = 0xFFDC2626.toInt() // merah
+            badge.backgroundColor = 0xFFC0392B.toInt() // merah alert SixTern
         } else {
             bar.removeBadge(itemId)
         }
@@ -44,6 +44,9 @@ object StudentNav {
         notifReason: String = "",
         accountPending: Boolean = false
     ) {
+        // Label semua tab wajib selalu terlihat (mode AUTO menyembunyikan
+        // label tab non-aktif saat item > 3).
+        bar.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
         bar.selectedItemId = selectedItemId
         bar.setOnItemSelectedListener { item ->
             if (item.itemId == selectedItemId) return@setOnItemSelectedListener true

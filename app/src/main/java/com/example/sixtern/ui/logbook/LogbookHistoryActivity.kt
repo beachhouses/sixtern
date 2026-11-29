@@ -15,6 +15,7 @@ import com.example.sixtern.R
 import com.example.sixtern.data.model.Logbook
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityLogbookHistoryBinding
+import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
 // ===================== Model langkah timeline =====================
@@ -223,6 +224,12 @@ class LogbookHistoryActivity : AppCompatActivity() {
             Toast.makeText(this, "Logbook tidak ditemukan", Toast.LENGTH_SHORT).show()
             finish()
         }
+        // Pull-to-refresh: muat ulang riwayat logbook.
+        binding.swipeRefresh.setupPullToRefresh {
+            if (logbookId.isNotBlank()) viewModel.load(logbookId)
+            else binding.swipeRefresh.isRefreshing = false
+        }
+        viewModel.logbook.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
 
     companion object {

@@ -27,6 +27,10 @@ object MentorNav {
         userName: String = "",
         actionsBlocked: Boolean = false
     ) {
+        // Label semua tab wajib selalu terlihat: tanpa ini, mode default
+        // AUTO menyembunyikan label tab yang tidak aktif saat item > 3
+        // (kasus: label hilang saat tab Peserta diklik).
+        bar.labelVisibilityMode = BottomNavigationView.LABEL_VISIBILITY_LABELED
         bar.selectedItemId = selectedItemId
         bar.setOnItemSelectedListener { item ->
             if (item.itemId == selectedItemId) return@setOnItemSelectedListener true
@@ -69,7 +73,7 @@ object MentorNav {
             val badge = bar.getOrCreateBadge(itemId)
             badge.isVisible = true
             badge.number = count
-            badge.backgroundColor = 0xFF2D6A4C.toInt()
+            badge.backgroundColor = 0xFF00236F.toInt() // navy SixTern
         } else {
             bar.removeBadge(itemId)
         }

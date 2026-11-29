@@ -94,7 +94,7 @@ class LogbookNotifAdapter : ListAdapter<Logbook, LogbookNotifAdapter.VH>(DIFF) {
             holder.icon.text = "\u2713"
             holder.icon.setBackgroundResource(R.drawable.bg_notice_accepted)
             holder.title.text = ctx.getString(R.string.student_notif_logbook_approved, item.title)
-            holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.sixtern_green_deep))
+            holder.title.setTextColor(ContextCompat.getColor(ctx, R.color.sixtern_success_green))
         } else {
             holder.icon.text = "\u26A0"
             holder.icon.setBackgroundResource(R.drawable.bg_notice_rejected)

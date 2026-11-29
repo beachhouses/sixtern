@@ -80,6 +80,19 @@ class StudentHomeActivity : AppCompatActivity() {
         viewModel.state.observe(this) { refreshNav() }
         viewModel.applicationNotice.observe(this) { refreshNav() }
         StudentNav.setup(binding.homeMenuBar, this, R.id.nav_home, uid)
+        // Pull-to-refresh: muat ulang data + lokasi GPS.
+        binding.swipeRefresh.setColorSchemeColors(
+            androidx.core.content.ContextCompat.getColor(this, R.color.sixtern_navy)
+        )
+        binding.swipeRefresh.setOnRefreshListener {
+            val refreshUid = currentUid()
+            if (refreshUid.isNotBlank()) {
+                viewModel.load(refreshUid, forceServer = true)
+                requestLocation(force = true)
+            } else {
+                binding.swipeRefresh.isRefreshing = false
+            }
+        }
         binding.pendingEditProfileButton.setOnClickListener {
             val intent = Intent(this, StudentProfileEditActivity::class.java)
             intent.putExtra(LoginActivity.EXTRA_USER_ID, currentUid())
@@ -121,14 +134,18 @@ class StudentHomeActivity : AppCompatActivity() {
                 }
                 is HomeUiState.Loaded -> {
                     binding.loadingBar.visibility = View.GONE
+                    binding.swipeRefresh.isRefreshing = false
                     renderLoaded(state)
                     // GPS kadang kalah cepat dari loadData: setiap data segar
-                    // tiba, minta lokasi ulang agar radius + tombol absen
-                    // langsung terisi tanpa harus reload manual.
-                    requestLocation()
+                    // tiba dan lokasi masih kosong, paksa fetch ulang agar
+                    // radius + tombol absen langsung terisi tanpa pindah layar.
+                    if (state.currentLat == null || state.currentLng == null) {
+                        requestLocation(force = true)
+                    }
                 }
                 is HomeUiState.Error -> {
                     binding.loadingBar.visibility = View.GONE
+                    binding.swipeRefresh.isRefreshing = false
                     Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
                 }
                 is HomeUiState.AccountBlocked -> {
@@ -162,6 +179,41 @@ class StudentHomeActivity : AppCompatActivity() {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 viewModel.clearAttendanceResult()
             }
+        }
+        viewModel.attendanceError.observe(this) { error ->
+            if (error != null) {
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                viewModel.clearAttendanceError()
+            }
+        }
+        // Status loading tombol absen: kunci kedua tombol + ganti teks yang
+        // terlihat menjadi "Menyimpan…" selama recordAttendance berjalan.
+        viewModel.isRecordingAttendance.observe(this) { recording ->
+            val saving = recording == true
+            if (saving) {
+                if (binding.checkInButton.visibility == View.VISIBLE) {
+                    binding.checkInButton.tag = binding.checkInButton.text
+                }
+                if (binding.checkOutButton.visibility == View.VISIBLE) {
+                    binding.checkOutButton.tag = binding.checkOutButton.text
+                }
+                if (binding.checkInButton.visibility == View.VISIBLE) {
+                    binding.checkInButton.text = getString(R.string.attendance_saving)
+                }
+                if (binding.checkOutButton.visibility == View.VISIBLE) {
+                    binding.checkOutButton.text = getString(R.string.attendance_saving)
+                }
+            } else {
+                (binding.checkInButton.tag as? CharSequence)?.let {
+                    binding.checkInButton.text = it
+                }
+                (binding.checkOutButton.tag as? CharSequence)?.let {
+                    binding.checkOutButton.text = it
+                }
+                binding.checkInButton.tag = null
+                binding.checkOutButton.tag = null
+            }
+            applyAttendanceButtonsEnabled()
         }
         viewModel.joinResult.observe(this) { name ->
             if (name != null) {
@@ -331,6 +383,11 @@ class StudentHomeActivity : AppCompatActivity() {
         }
         renderDailyLogbookBadge(state)
         binding.attendanceCountText.text = state.attendanceCount.toString()
+        binding.attendancePercentText.text = if (state.attendancePercent != null) {
+            getString(R.string.stat_attendance_value, state.attendancePercent)
+        } else {
+            "-"
+        }
         val score = state.evaluation?.mentorScore
         binding.mentorScoreText.text = if (score != null) score.toString() else "-"
 
@@ -372,7 +429,7 @@ class StudentHomeActivity : AppCompatActivity() {
             true -> {
                 binding.radiusDot.setBackgroundResource(R.drawable.bg_dot_green)
                 binding.radiusStatus.text = getString(R.string.inside_radius)
-                binding.radiusStatus.setTextColor(ContextCompat.getColor(this, R.color.sixtern_green))
+                binding.radiusStatus.setTextColor(ContextCompat.getColor(this, R.color.sixtern_success_green))
             }
             false -> {
                 binding.radiusDot.setBackgroundResource(R.drawable.bg_dot_plum)
@@ -386,8 +443,23 @@ class StudentHomeActivity : AppCompatActivity() {
             }
         }
         val hasLocation = state.currentLat != null && state.currentLng != null
-        binding.checkInButton.isEnabled = hasLocation
-        binding.checkOutButton.isEnabled = hasLocation
+        applyAttendanceButtonsEnabled(hasLocation)
+    }
+
+    /**
+     * Enable tombol absen: butuh lokasi GPS DAN tidak sedang menyimpan.
+     * Dipanggil dari renderDashboard (lokasi berubah) dan dari observer
+     * isRecordingAttendance (status loading berubah).
+     */
+    private fun applyAttendanceButtonsEnabled(hasLocation: Boolean? = null) {
+        val state = viewModel.state.value
+        val located = hasLocation
+            ?: ((state as? HomeUiState.Loaded)?.currentLat != null &&
+                (state as? HomeUiState.Loaded)?.currentLng != null)
+        val recording = viewModel.isRecordingAttendance.value == true
+        val enabled = located && !recording
+        binding.checkInButton.isEnabled = enabled
+        binding.checkOutButton.isEnabled = enabled
     }
 
     /**
@@ -464,6 +536,8 @@ class StudentHomeActivity : AppCompatActivity() {
      * Absen tetap tersimpan dengan isValid = false setelah dikonfirmasi.
      */
     private fun doAttendance(type: String) {
+        // Cegah ketuk ganda saat simpan sebelumnya belum selesai.
+        if (viewModel.isRecordingAttendance.value == true) return
         val state = viewModel.state.value
         val insideRadius = (state as? HomeUiState.Loaded)?.insideRadius
         if (insideRadius == false) {
@@ -485,11 +559,17 @@ class StudentHomeActivity : AppCompatActivity() {
     /** Throttle fetch GPS: terakhir kali lokasi diminta (epoch millis). */
     private var lastLocationRequestAt: Long = 0
 
-    private fun requestLocation() {
-        // GPS diminta dari banyak titik (onCreate, onResume, tiap Loaded):
-        // batasi minimal jeda 10 detik agar tidak spam sensor/baterai.
+    /**
+     * Minta lokasi GPS. `force = true` melewati throttle 10 detik — dipakai
+     * untuk buka pertama kali, retry saat lokasi null, dan pull-to-refresh.
+     */
+    private fun requestLocation(force: Boolean = false) {
+        // Buka pertama kali: onCreate + observer Loaded memanggil berurutan
+        // dalam <10 dtk sehingga panggilan kedua (yang paling penting, karena
+        // data company sudah ada) dulu selalu dibuang throttle. Flag force
+        // memastikan pemanggilan kedua tetap jalan.
         val now = System.currentTimeMillis()
-        if (now - lastLocationRequestAt < 10_000) return
+        if (!force && now - lastLocationRequestAt < 10_000) return
         lastLocationRequestAt = now
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -507,6 +587,14 @@ class StudentHomeActivity : AppCompatActivity() {
                 .addOnSuccessListener { location ->
                     if (location != null) {
                         viewModel.updateLocation(location.latitude, location.longitude)
+                    } else {
+                        // Lokasi null (GPS dingin): coba lastLocation sebagai
+                        // fallback agar radius tidak selamanya "memeriksa...".
+                        client.lastLocation.addOnSuccessListener { last ->
+                            if (last != null) {
+                                viewModel.updateLocation(last.latitude, last.longitude)
+                            }
+                        }
                     }
                 }
         } catch (e: SecurityException) {
