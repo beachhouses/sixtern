@@ -1,25 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Header standar semua screen: putih solid + band bayangan navy transparan
-     menempel di tepi bawah (efek 3D). Dipakai lewat include view_header /
-     view_header_back, selalu dipasang DI LUAR ScrollView/SwipeRefreshLayout
-     agar header tetap diam saat konten di-scroll. Elevation 4dp di dalam
-     include menambah shadow Material asli di bawah header. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Dasar putih penuh -->
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/login_bg" />
-        </shape>
-    </item>
-    <!-- Band bayangan 6dp di tepi bawah, memudar ke bawah -->
-    <item
-        android:gravity="bottom"
-        android:height="6dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#2600236F"
-                android:endColor="#0000236F" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Header standar semua screen: putih solid POLOS, tanpa strip/band apa pun.
+     Bayangan 3D hanya dari elevation 4dp di include (view_header /
+     view_header_back): satu shadow Material halus di bawah header.
+     Jangan tambahkan band gradasi lagi di sini: strip gelap + shadow
+     elevation yang menumpuk membuat header tampak berlapis dua lapis. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/login_bg" />
+</shape>

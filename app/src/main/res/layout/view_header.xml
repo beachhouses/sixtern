@@ -3,7 +3,9 @@
      Isi: logo SixTern 48dp dalam kartu putih + wordmark SIXTERN + tagline.
      Pemakaian: <include layout="@layout/view_header" /> sebagai ANAK ROOT layout
      (di luar ScrollView/SwipeRefreshLayout) agar tetap diam saat konten di-scroll.
-     Bayangan 3D otomatis dari bg_header_shadow + elevation 4dp.
+     bayangan 3D hanya dari elevation 4dp
+     (satu shadow Material, TIDAK berlapis: bg_header_shadow kini putih
+     solid polos tanpa strip gradasi).
      Jangan tulis header sendiri di layar baru: pakai include ini. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

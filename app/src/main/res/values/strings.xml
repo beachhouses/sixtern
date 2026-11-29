@@ -184,7 +184,7 @@
     <string name="eval_prodi_label">Penilaian Prodi</string>
     <string name="eval_prodi_waiting">Menunggu persetujuan prodi…</string>
     <string name="eval_prodi_draft">Belum diajukan mentor</string>
-    <string name="eval_prodi_approved">Disetujui prodi: komponen 30&#37; aktif</string>
+    <string name="eval_prodi_approved">Disetujui prodi</string>
     <string name="eval_prodi_returned">Catatan prodi: %1$s</string>
     <string name="eval_attendance_label">Presensi &amp; Logbook Sistem</string>
     <!-- Layar evaluasi ala mockup evaluasi.png -->
