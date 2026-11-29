@@ -7,14 +7,18 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- Header statis: logo + judul (di luar scroll, tetap di atas) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_shadow"
+        android:elevation="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="12dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
 
         <ImageView
             android:layout_width="40dp"
@@ -122,6 +126,15 @@
                     android:clipToPadding="false"
                     android:padding="16dp"
                     android:paddingBottom="96dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="68dp"
+                    android:text="@string/app_copyright"
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/emptyText"

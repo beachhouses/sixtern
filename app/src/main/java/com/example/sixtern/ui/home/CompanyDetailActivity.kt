@@ -327,7 +327,7 @@ class CompanyDetailActivity : AppCompatActivity() {
                 timeView.text = getString(R.string.schedule_day_off)
                 timeView.setTextColor(ContextCompat.getColor(this, R.color.login_text_secondary))
             } else {
-                timeView.text = (start ?: "-") + " \u2013 " + (end ?: "-")
+                timeView.text = (start ?: "-") + " sampai " + (end ?: "-")
                 timeView.setTextColor(ContextCompat.getColor(this, R.color.login_text_primary))
             }
             binding.scheduleList.addView(row)

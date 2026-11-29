@@ -156,7 +156,7 @@ class MentorProfileViewModel(
         }
         val radius = radiusText.toDoubleOrNull() ?: 100.0
         if (radius <= 0 || radius > 5000) {
-            _message.value = "Radius 1-5000 meter"
+            _message.value = "Radius maksimal 5000 meter"
             return
         }
         _saving.value = true

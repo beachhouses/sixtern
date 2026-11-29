@@ -2,6 +2,7 @@ package com.example.sixtern
 
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.DailyLogbookStatus
+import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.model.WorkDaySchedule
 import com.example.sixtern.data.model.activeDays
@@ -11,6 +12,8 @@ import com.example.sixtern.data.model.countWorkdays
 import com.example.sixtern.data.model.gradeOf
 import com.example.sixtern.data.model.mentorGradeOf
 import com.example.sixtern.data.model.predicateOf
+import com.example.sixtern.data.model.prodiApprovedScore
+import com.example.sixtern.data.model.systemAttendanceScore
 import com.example.sixtern.data.model.weightedTotal
 import com.example.sixtern.data.model.dailyLogbookStatus
 import com.example.sixtern.data.model.endTimeForToday
@@ -37,7 +40,7 @@ class CompanyScheduleTest {
                 "Rabu" to WorkDaySchedule("08:00", "17:00")
             )
         )
-        assertEquals("Senin - Rabu \u2022 08:00\u201317:00", c.scheduleSummary())
+        assertEquals("Senin sampai Rabu \u2022 08:00 sampai 17:00", c.scheduleSummary())
     }
 
     @Test
@@ -111,10 +114,10 @@ class CompanyScheduleTest {
     }
 
     @Test
-    fun formatInternshipPeriod_formatsRangeOrDash() {
+    fun formatInternshipPeriod_formatsRange() {
         val formatted = SixternUser.formatInternshipPeriod("2026-07-01", "2026-12-31")
         assertTrue(formatted.contains("2026"))
-        assertTrue(formatted.contains(" - "))
+        assertTrue(formatted.contains(" sampai "))
         assertEquals("-", SixternUser.formatInternshipPeriod("", "2026-12-31"))
     }
 
@@ -229,12 +232,50 @@ class CompanyScheduleTest {
 
     @Test
     fun evaluationHelpers_weightGradePredicate() {
-        // 50% mentor + 30% dospem + 20% presensi (pola mockup evaluasi).
+        // 50% mentor + 30% prodi (Tafsir 1) + 20% presensi sistem.
         assertEquals(94.45, weightedTotal(94.5, 92.0, 98.0), 0.001)
         assertEquals("A", gradeOf(94.45))
         assertEquals("A+", gradeOf(98.0))
         assertEquals("Sangat Memuaskan", predicateOf(94.45))
         assertEquals("Memuaskan", predicateOf(82.0))
+    }
+
+    @Test
+    fun prodiApprovedScore_gatedByFinalized() {
+        // Tafsir 1: komponen prodi = nilai mentor bila finalized, 0 bila belum.
+        val finalized = Evaluation(
+            studentId = "s1", mentorScore = 85.0,
+            status = Evaluation.STATUS_FINALIZED
+        )
+        val submitted = Evaluation(
+            studentId = "s1", mentorScore = 85.0,
+            status = Evaluation.STATUS_SUBMITTED
+        )
+        val draft = Evaluation(studentId = "s1", mentorScore = 85.0)
+        assertEquals(85.0, prodiApprovedScore(finalized), 0.0)
+        assertEquals(0.0, prodiApprovedScore(submitted), 0.0)
+        assertEquals(0.0, prodiApprovedScore(draft), 0.0)
+        assertEquals(0.0, prodiApprovedScore(null), 0.0)
+    }
+
+    @Test
+    fun systemAttendanceScore_averagesValidAndLogbook() {
+        // (80% valid + 50% logbook) / 2 = 65.
+        assertEquals(65.0, systemAttendanceScore(80, 5, 10), 0.001)
+        assertEquals(0.0, systemAttendanceScore(0, 0, 0), 0.0)
+        assertEquals(50.0, systemAttendanceScore(100, 0, 10), 0.001)
+        assertEquals(100.0, systemAttendanceScore(100, 10, 10), 0.001)
+        // Clamp aman: logbook berlebih tidak melebihi 100.
+        assertEquals(90.0, systemAttendanceScore(80, 20, 10), 0.001)
+    }
+
+    @Test
+    fun weightedTotal_tafsir1_unapprovedLoses30Percent() {
+        // Mentor 80 + belum finalized (prodi 0) + sistem 60:
+        // 80*0.5 + 0*0.3 + 60*0.2 = 52.
+        assertEquals(52.0, weightedTotal(80.0, 0.0, 60.0), 0.001)
+        // Setelah finalized: 80*0.5 + 80*0.3 + 60*0.2 = 76.
+        assertEquals(76.0, weightedTotal(80.0, 80.0, 60.0), 0.001)
     }
 
     @Test

@@ -295,8 +295,10 @@ class InternshipRepository(
     /**
      * Simpan penilaian mentor untuk satu peserta: nilai 0-100 + daftar nilai
      * plus + persen tiap kompetensi + catatan umum. Dokumen evaluasi dicari
-     * by studentId; bila belum ada, dibuat baru (status draft). Field skor
-     * lain (dospem/presensi/total) dipertahankan apa adanya.
+     * by studentId; bila belum ada, dibuat baru. Status otomatis `submitted`
+     * (pengajuan ke prodi — TANPA tombol kirim); simpan ulang mengembalikan
+     * `finalized` ke `submitted` agar prodi memeriksa ulang. Field skor
+     * lain (dospem legacy/presensi/total) dipertahankan apa adanya.
      */
     suspend fun saveMentorEvaluation(
         studentId: String,
@@ -334,7 +336,9 @@ class InternshipRepository(
             mentorScore = mentorScore,
             plusPoints = cleanPlus,
             competencyScores = cleanScores,
-            mentorNotes = mentorNotes.trim()
+            mentorNotes = mentorNotes.trim(),
+            // Pengajuan otomatis ke prodi setiap mentor menyimpan.
+            status = Evaluation.STATUS_SUBMITTED
         )
         ref.set(
             mapOf(
@@ -348,10 +352,61 @@ class InternshipRepository(
                 "status" to merged.status,
                 "plusPoints" to merged.plusPoints,
                 "competencyScores" to merged.competencyScores,
-                "mentorNotes" to merged.mentorNotes
+                "mentorNotes" to merged.mentorNotes,
+                "prodiNotes" to merged.prodiNotes
             )
         ).await()
         return merged
+    }
+
+    /**
+     * Prodi menyetujui penilaian mentor: komponen prodi 30% (Tafsir 1) aktif
+     * karena status menjadi `finalized`.
+     */
+    suspend fun approveEvaluation(studentId: String) {
+        require(studentId.isNotBlank()) { "studentId wajib diisi" }
+        val snapshot = firestore.collection(Evaluation.COLLECTION)
+            .whereEqualTo("studentId", studentId)
+            .limit(1)
+            .get()
+            .await()
+        val doc = snapshot.documents.firstOrNull()
+            ?: throw IllegalStateException("Belum ada penilaian mentor")
+        doc.reference.update("status", Evaluation.STATUS_FINALIZED).await()
+    }
+
+    /**
+     * Prodi mengembalikan penilaian ke mentor beserta alasan: status kembali
+     * `draft` + `prodiNotes` terisi (tampil di kartu mentor & evaluasi).
+     */
+    suspend fun returnEvaluation(studentId: String, notes: String) {
+        require(studentId.isNotBlank()) { "studentId wajib diisi" }
+        val reason = notes.trim()
+        require(reason.isNotBlank()) { "Alasan pengembalian wajib diisi" }
+        val snapshot = firestore.collection(Evaluation.COLLECTION)
+            .whereEqualTo("studentId", studentId)
+            .limit(1)
+            .get()
+            .await()
+        val doc = snapshot.documents.firstOrNull()
+            ?: throw IllegalStateException("Belum ada penilaian mentor")
+        doc.reference.update(
+            mapOf(
+                "status" to Evaluation.STATUS_DRAFT,
+                "prodiNotes" to reason
+            )
+        ).await()
+    }
+
+    /** Antrean penilaian menunggu persetujuan prodi (status `submitted`). */
+    suspend fun getSubmittedEvaluations(): List<Evaluation> {
+        val snapshot = firestore.collection(Evaluation.COLLECTION)
+            .whereEqualTo("status", Evaluation.STATUS_SUBMITTED)
+            .get()
+            .await()
+        return snapshot.documents.mapNotNull { doc ->
+            normalizeEvaluation(doc.id, doc.data)
+        }
     }
 
     /**
@@ -390,7 +445,8 @@ class InternshipRepository(
                 .ifBlank { Evaluation.STATUS_DRAFT },
             plusPoints = plus,
             competencyScores = scores,
-            mentorNotes = (data["mentorNotes"] as? String).orEmpty()
+            mentorNotes = (data["mentorNotes"] as? String).orEmpty(),
+            prodiNotes = (data["prodiNotes"] as? String).orEmpty()
         )
     }
 }

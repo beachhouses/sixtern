@@ -194,15 +194,8 @@ class MentorHomeActivity : AppCompatActivity() {
         viewModel.accountPending.observe(this) { renderWaitingState(uid, name) }
         viewModel.accountRejected.observe(this) { renderWaitingState(uid, name) }
 
-        // Profil perusahaan tetap bisa diedit walau belum diverifikasi prodi.
-        binding.waitingManageButton.setOnClickListener {
-            val intent = Intent(this, MentorProfileActivity::class.java)
-            intent.putExtra(LoginActivity.EXTRA_USER_ID, uid)
-            intent.putExtra(LoginActivity.EXTRA_USER_NAME, name)
-            startActivity(intent)
-            @Suppress("DEPRECATION")
-            overridePendingTransition(0, 0)
-        }
+        // Profil perusahaan tetap bisa diedit walau belum diverifikasi prodi
+        // (lewat tombol di kartu perusahaan yang selalu tampil).
 
         binding.waitingLogoutButton.setOnClickListener {
             viewModel.logout()

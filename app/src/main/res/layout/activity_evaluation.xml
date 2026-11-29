@@ -7,6 +7,54 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- Header statis: logo + judul + nama (di luar scroll, tetap di atas) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_shadow"
+        android:elevation="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_login_card"
+            android:clipToOutline="true"
+            android:contentDescription="@string/app_name"
+            android:padding="5dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/img_logo_sixtern" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/evaluation_title"
+                android:textColor="@color/login_text_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/nameText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="-"
+                android:textColor="@color/login_text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -26,48 +74,6 @@
                 android:paddingEnd="20dp"
                 android:paddingTop="12dp"
                 android:paddingBottom="16dp">
-
-                <!-- Header standar (logo + judul + nama, seperti versi sebelumnya) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_login_card"
-                        android:clipToOutline="true"
-                        android:contentDescription="@string/app_name"
-                        android:padding="5dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/img_logo_sixtern" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/evaluation_title"
-                            android:textColor="@color/login_text_primary"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/nameText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="-"
-                            android:textColor="@color/login_text_secondary"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
 
                 <!-- Header: label + badge validasi -->
 
@@ -525,7 +531,7 @@
                         android:textSize="12sp"
                         android:visibility="gone" />
                 </LinearLayout>
-                <!-- supervisorCard -->
+                <!-- prodiCard: pengganti kartu dospem, TANPA grade -->
                 <LinearLayout
                     android:id="@+id/supervisorCard"
                     android:layout_width="match_parent"
@@ -547,7 +553,7 @@
                             android:layout_width="40dp"
                             android:layout_height="40dp"
                             android:background="@drawable/bg_icon_circle"
-                            android:contentDescription="@string/eval_supervisor_label"
+                            android:contentDescription="@string/eval_prodi_label"
                             android:padding="9dp"
                             android:src="@drawable/ic_eval_cap" />
 
@@ -561,7 +567,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/eval_supervisor_label"
+                                android:text="@string/eval_prodi_label"
                                 android:textColor="@color/login_text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
@@ -570,34 +576,19 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="@string/eval_weight_supervisor"
+                                android:text="@string/eval_weight_prodi"
                                 android:textColor="@color/login_text_secondary"
                                 android:textSize="12sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <TextView
+                            android:id="@+id/supervisorScoreValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:gravity="center_horizontal"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/supervisorScoreValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="-"
-                                android:textColor="@color/login_button"
-                                android:textSize="22sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/supervisorGradeText"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="-"
-                                android:textColor="@color/login_text_secondary"
-                                android:textSize="11sp" />
-                        </LinearLayout>
+                            android:text="-"
+                            android:textColor="@color/login_button"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -624,6 +615,7 @@
                             android:textSize="13sp" />
                     </LinearLayout>
                     <LinearLayout
+                        android:id="@+id/supervisorBullet2Row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -770,46 +762,37 @@
                             android:textColor="@color/login_text_primary"
                             android:textSize="13sp" />
                     </LinearLayout>
-                </LinearLayout>                <!-- Tombol aksi -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/downloadButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:insetLeft="0dp"
-                        android:insetRight="0dp"
-                        android:text="@string/download_pdf"
-                        android:textAllCaps="false"
-                        android:textSize="13sp"
-                        app:cornerRadius="14dp"
-                        app:strokeColor="@color/login_button"
-                        app:strokeWidth="1dp" />
-
-                    <Button
-                        android:id="@+id/submitButton"
-                        android:layout_width="0dp"
-                        android:layout_height="50dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_login_button"
-                        android:backgroundTint="@null"
-                        android:text="@string/submit_docs"
-                        android:textAllCaps="false"
-                        android:textColor="@color/login_button_text"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
+                <!-- Tombol aksi: hanya Unduh PDF (Kirim Dokumen dihapus:
+                     pengajuan otomatis saat mentor menyimpan penilaian) -->
+                <Button
+                    android:id="@+id/downloadButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="16dp"
+                    android:insetLeft="0dp"
+                    android:insetRight="0dp"
+                    android:text="@string/download_pdf"
+                    android:textAllCaps="false"
+                    android:textSize="13sp"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/login_button"
+                    app:strokeWidth="1dp" />
             </LinearLayout>
         </ScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:text="@string/app_copyright"
+        android:textColor="@color/login_text_secondary"
+        android:textSize="11sp" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/evalNav"

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">SixTern</string>
     <string name="tagline">Penilaian Magang, Lebih Mudah</string>
-    <string name="batch_label">Batch Gen-6</string>
+    <string name="batch_label">Batch Gen 6</string>
     <string name="splash_title">SIXTERN</string>
     <string name="splash_subtitle">Student Internship Experience &amp; Evaluation App</string>
     <string name="login_subtitle">Masuk untuk mengelola magangmu</string>
@@ -31,7 +31,7 @@
     <string name="has_account_login">Sudah punya akun? Masuk</string>
     <string name="register_mentor_link">Daftar Mentor</string>
     <string name="mentor_register_title">Daftar Mentor</string>
-    <string name="mentor_register_subtitle">Buat akun mentormu dulu — data perusahaan diisi setelah masuk</string>
+    <string name="mentor_register_subtitle">Buat akun mentormu dulu. Data perusahaan diisi setelah masuk</string>
     <string name="mentor_home_greeting">Halo, %1$s!</string>
     <string name="mentor_home_greeting_fallback">Halo, Mentor!</string>
     <string name="mentor_home_subtitle">Lengkapi profil perusahaanmu agar mahasiswa bisa memilih tempat magang.</string>
@@ -102,7 +102,6 @@
     <string name="evaluation_title">Evaluasi Magang</string>
     <string name="total_score">Nilai Akhir</string>
     <string name="download_pdf">Unduh PDF</string>
-    <string name="submit_docs">Kirim Dokumen</string>
     <string name="profile_title">Profil</string>
     <string name="logout">Keluar</string>
     <string name="menu_home">Beranda</string>
@@ -143,7 +142,7 @@
     <string name="choose_company_empty">Belum ada perusahaan yang terdaftar di aplikasi. Coba lagi nanti atau hubungi mentor.</string>
     <string name="choose_company_slots">%1$d slot</string>
     <string name="company_slots_left">Sisa %1$d dari %2$d slot</string>
-    <string name="choose_company_schedule">%1$s • %2$s–%3$s</string>
+    <string name="choose_company_schedule">%1$s • %2$s sampai %3$s</string>
     <string name="choose_company_join">Pilih</string>
     <string name="choose_company_joined">Berhasil bergabung dengan %1$s! Memuat berandamu…</string>
     <string name="company_detail_title">Detail Perusahaan</string>
@@ -164,25 +163,29 @@
     <string name="account_rejected_message">Pendaftaran akunmu ditolak oleh prodi. Hubungi prodi untuk informasi lebih lanjut.</string>
     <!-- Mahasiswa menunggu verifikasi akun prodi (tetap bisa login, hanya profil) -->
     <string name="student_pending_title">Akun Menunggu Verifikasi</string>
-    <string name="student_pending_message">Akunmu sedang diverifikasi prodi. Sementara ini kamu hanya bisa melengkapi profil — pemilihan tempat magang, logbook, dan nilai terbuka setelah akunmu disetujui.</string>
+    <string name="student_pending_message">Akunmu sedang diverifikasi prodi. Untuk sementara kamu hanya bisa melengkapi profil. Pemilihan tempat magang, logbook, dan nilai terbuka setelah akunmu disetujui.</string>
     <string name="student_pending_edit_profile">Lengkapi Profil</string>
     <string name="student_pending_profile_notice">Akunmu menunggu verifikasi prodi. Fitur lain terbuka setelah disetujui.</string>
     <string name="student_nav_pending_blocked">Menu ini terbuka setelah akunmu diverifikasi prodi. Sementara itu, lengkapi profilmu di tab Profil.</string>
-    <string name="register_student_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi — sementara itu kamu bisa melengkapi profil dulu.</string>
+    <string name="register_student_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi. Untuk sementara, lengkapi profilmu dulu.</string>
     <!-- Verifikasi perusahaan oleh prodi -->
     <string name="company_detail_unverified">Perusahaan ini belum diverifikasi oleh prodi. Belum bisa diajukan sebagai tempat magang.</string>
-    <string name="mentor_company_verified">&#10003; Terverifikasi prodi — tampil dan bisa dipilih mahasiswa</string>
-    <string name="mentor_company_pending">&#8987; Menunggu verifikasi prodi — belum tampil ke mahasiswa</string>
+    <string name="mentor_company_verified">&#10003; Terverifikasi prodi: tampil dan bisa dipilih mahasiswa</string>
+    <string name="mentor_company_pending">&#8987; Menunggu verifikasi prodi: belum tampil ke mahasiswa</string>
     <!-- Mentor menunggu verifikasi akun prodi (tetap bisa login) -->
     <string name="mentor_account_pending_title">Menunggu Verifikasi Prodi</string>
-    <string name="mentor_account_pending_message">Akunmu sedang dalam proses verifikasi prodi. Sementara ini kamu tetap bisa melengkapi profil perusahaan — pengelolaan peserta magang terbuka setelah akunmu disetujui.</string>
+    <string name="mentor_account_pending_message">Akunmu sedang dalam proses verifikasi prodi. Untuk sementara kamu tetap bisa melengkapi profil perusahaan. Pengelolaan peserta magang terbuka setelah akunmu disetujui.</string>
     <string name="mentor_account_pending_notice">Akunmu menunggu verifikasi prodi. Pengelolaan peserta magang terbuka setelah akunmu disetujui.</string>
-    <string name="mentor_company_waiting_message">Perusahaan %1$s sedang dalam proses verifikasi prodi. Sementara ini kamu tetap bisa memperbarui profil perusahaan — pengelolaan peserta magang terbuka setelah perusahaanmu disetujui.</string>
+    <string name="mentor_company_waiting_message">Perusahaan %1$s sedang dalam proses verifikasi prodi. Untuk sementara kamu tetap bisa memperbarui profil perusahaan. Pengelolaan peserta magang terbuka setelah perusahaanmu disetujui.</string>
     <string name="mentor_account_pending_logout">Keluar</string>
     <string name="mentor_nav_pending_blocked">Pengelolaan peserta magang terbuka setelah verifikasi prodi selesai</string>
-    <string name="register_mentor_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi — sementara itu kamu tetap bisa melengkapi profil perusahaan.</string>
+    <string name="register_mentor_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi. Untuk sementara, lengkapi profil perusahaanmu.</string>
     <string name="eval_mentor_label">Pembimbing Lapangan</string>
-    <string name="eval_supervisor_label">Dosen Pembimbing Kampus</string>
+    <string name="eval_prodi_label">Penilaian Prodi</string>
+    <string name="eval_prodi_waiting">Menunggu persetujuan prodi…</string>
+    <string name="eval_prodi_draft">Belum diajukan mentor</string>
+    <string name="eval_prodi_approved">Disetujui prodi: komponen 30&#37; aktif</string>
+    <string name="eval_prodi_returned">Catatan prodi: %1$s</string>
     <string name="eval_attendance_label">Presensi &amp; Logbook Sistem</string>
     <!-- Layar evaluasi ala mockup evaluasi.png -->
     <string name="eval_header_top">HASIL EVALUASI MAGANG</string>
@@ -190,7 +193,7 @@
     <string name="eval_validated">Resmi Tervalidasi</string>
     <string name="eval_draft_badge">Menunggu Validasi Prodi</string>
     <string name="eval_transcript_title">Transkrip\nKumulatif</string>
-    <string name="eval_average_label">Rata-Rata Akhir</string>
+    <string name="eval_average_label">Rata Rata Akhir</string>
     <string name="eval_average_value">%1$s</string>
     <string name="eval_average_max">/100</string>
     <string name="eval_grade_label">Grade %1$s</string>
@@ -199,17 +202,16 @@
     <string name="eval_sks_pending">BELUM (%1$d%%)</string>
     <string name="eval_threshold_ok">Nilai di atas ambang batas prodi (Min. 80.0)</string>
     <string name="eval_threshold_fail">Nilai di bawah ambang batas prodi (Min. 80.0)</string>
-    <string name="eval_tri_title">Penilaian Tri–Partit</string>
+    <string name="eval_tri_title">Penilaian Tri Partit</string>
     <string name="eval_tri_subtitle">3 Komponen Resmi</string>
-    <string name="eval_weight_mentor">Bobot Evaluasi: 50%%</string>
-    <string name="eval_weight_supervisor">Bobot Evaluasi: 30%%</string>
-    <string name="eval_weight_attendance">Bobot Evaluasi: 20%%</string>
+    <string name="eval_weight_mentor">Bobot Evaluasi: 50&#37;</string>
+    <string name="eval_weight_prodi">Bobot Evaluasi: 30&#37;</string>
+    <string name="eval_weight_attendance">Bobot Evaluasi: 20&#37;</string>
     <string name="eval_grade_small">Grade %1$s</string>
     <string name="eval_bullet_mentor_1">Disiplin kerja industri &amp; ketepatan target sprint</string>
     <string name="eval_bullet_mentor_2">Inisiatif tinggi &amp; integrasi tim lintas divisi</string>
     <string name="eval_bullet_mentor_3">Hasil kerja riil: 4 modul design system rampung</string>
-    <string name="eval_bullet_supervisor_1">Ketercapaian Capaian Pembelajaran Lulusan (CPL)</string>
-    <string name="eval_bullet_supervisor_2">Konsistensi bimbingan berkala &amp; laporan kemajuan</string>
+    <string name="eval_attendance_auto">Dihitung otomatis sistem</string>
     <string name="eval_bullet_attendance_1">Validasi radius Geofence GPS presensi: %1$d%% tepat</string>
     <string name="eval_bullet_attendance_2">Kepatuhan submit logbook harian: %1$d dari %2$d hari</string>
     <string name="eval_empty_title">Belum Ada Nilai</string>
@@ -262,7 +264,7 @@
     <string name="notice_rejected_body">Mentor di %1$s belum bisa menerimamu saat ini.</string>
     <string name="notice_rejected_reason">Alasan: %1$s</string>
     <!-- Status pengajuan di halaman detail perusahaan -->
-    <string name="apply_already_applied">Kamu sudah mengajukan magang ke perusahaan ini. Proses pengajuanmu sedang di-review oleh mentor.</string>
+    <string name="apply_already_applied">Kamu sudah mengajukan magang ke perusahaan ini. Proses pengajuanmu sedang ditinjau oleh mentor.</string>
     <string name="apply_already_accepted">Kamu sudah diterima magang di perusahaan ini.</string>
     <string name="apply_already_other">Kamu sudah mengajukan magang ke perusahaan lain. Batalkan dulu sebelum mengajukan ke sini.</string>
     <string name="apply_cancel">Batalkan Pengajuan</string>
@@ -334,14 +336,42 @@
     <string name="prodi_stat_companies_active">Perusahaan Terverifikasi</string>
     <string name="prodi_stat_companies_pending">Perusahaan Menunggu Verifikasi</string>
     <string name="prodi_verify_title">Verifikasi Akun</string>
-    <string name="prodi_verify_subtitle">Setujui pendaftaran mahasiswa, mentor, dan perusahaan.</string>
+    <string name="prodi_verify_subtitle">Setujui pendaftaran mahasiswa, mentor dan perusahaan, serta penilaian. Ketuk baris untuk melihat detail.</string>
     <string name="prodi_filter_students">Mahasiswa</string>
-    <string name="prodi_filter_mentors">Mentor</string>
-    <string name="prodi_filter_companies">Perusahaan</string>
+    <string name="prodi_filter_mentors_companies">Mentor &amp; Perusahaan</string>
+    <string name="prodi_filter_evaluations">Penilaian</string>
+    <string name="prodi_detail_title">Detail Persetujuan</string>
+    <string name="prodi_detail_account_title">Detail Akun</string>
+    <string name="prodi_detail_mentor_company_title">Detail Mentor &amp; Perusahaan</string>
+    <string name="prodi_detail_eval_title">Detail Penilaian</string>
+    <string name="prodi_detail_mentor_missing">Mentor belum terdaftar untuk perusahaan ini.</string>
+    <string name="prodi_detail_company_missing">Mentor ini belum memiliki data perusahaan.</string>
+    <string name="prodi_detail_schedule_label">Jadwal Kerja</string>
+    <string name="prodi_detail_slots_label">Slot magang: %1$d</string>
+    <string name="prodi_detail_radius_label">Radius absensi: %1$s m</string>
+    <string name="prodi_detail_letter_label">Surat permohonan magang</string>
+    <string name="prodi_detail_applicants_label">%1$d mahasiswa mengajukan ke perusahaan ini</string>
+    <string name="prodi_detail_eval_notes_label">Catatan mentor: %1$s</string>
+    <string name="prodi_detail_attendance_caption">Akumulasi sistem: presensi valid %1$d%%, logbook %2$d dari %3$d hari.</string>
+    <string name="prodi_detail_letter_missing">Belum ada surat permohonan.</string>
+    <string name="prodi_detail_not_found">Data tidak ditemukan</string>
+    <string name="prodi_eval_approve">Setujui &amp; Simpan</string>
+    <string name="prodi_eval_save">Simpan</string>
+    <string name="prodi_eval_approve_msg">Setujui nilai mentor %2$s untuk %1$s? Komponen prodi 30%% akan aktif dan transkrip terhitung penuh.</string>
+    <string name="prodi_eval_return">Kembalikan</string>
+    <string name="prodi_eval_score_caption">Nilai mentor</string>
+    <string name="prodi_eval_return_title">Kembalikan ke Mentor</string>
+    <string name="prodi_eval_return_hint">Tulis alasan pengembalian…</string>
+    <string name="prodi_eval_return_empty">Alasan pengembalian wajib diisi.</string>
+    <string name="prodi_eval_approved">Penilaian disetujui: komponen 30&#37; aktif.</string>
+    <string name="prodi_eval_returned">Penilaian dikembalikan ke mentor.</string>
+    <string name="prodi_eval_empty">Belum ada penilaian menunggu persetujuan.</string>
     <string name="prodi_status_pending">Menunggu</string>
     <string name="prodi_status_verified">Terverifikasi</string>
     <string name="prodi_status_rejected">Ditolak</string>
     <string name="prodi_verify_company">Verifikasi</string>
+    <string name="prodi_verify_mentor_success">Akun mentor dan perusahaan disetujui.</string>
+    <string name="prodi_reject_mentor_msg">Tolak pendaftaran akun %1$s? Akun ini tidak akan bisa masuk sampai disetujui ulang.</string>
     <string name="prodi_verify_user_success">Akun berhasil diverifikasi.</string>
     <string name="prodi_verify_user_rejected">Akun ditolak.</string>
     <string name="prodi_reject_user_msg">Tolak pendaftaran akun %1$s? Mahasiswa ini tidak akan bisa masuk sampai disetujui ulang.</string>
@@ -387,9 +417,9 @@
     <string name="attendance_not_yet">Belum absen</string>
     <!-- Progres magang di kartu sapaan beranda mahasiswa -->
     <string name="internship_progress_title">Progres Magang</string>
-    <string name="internship_progress_days">Hari ke-%1$d dari %2$d hari (%3$d%%)</string>
+    <string name="internship_progress_days">Hari ke %1$d dari %2$d hari (%3$d%%)</string>
     <string name="internship_progress_not_started">Magang dimulai %1$s</string>
-    <string name="internship_progress_finished">Magang selesai — %1$d hari terlaksana</string>
+    <string name="internship_progress_finished">Magang selesai: %1$d hari terlaksana</string>
     <string name="internship_progress_empty">Periode magang belum tersedia</string>
     <!-- Badge logbook harian di beranda mahasiswa (bawah kartu absensi) -->
     <string name="daily_logbook_title">Logbook Harian</string>
@@ -426,10 +456,10 @@
     <string name="logbook_attachment_name">Lampiran: %1$s</string>
     <!-- ===================== Penilaian mentor per peserta ===================== -->
     <string name="mentor_eval_title">Penilaian Mentor</string>
-    <string name="mentor_eval_score_label">Nilai Mentor (0–100)</string>
+    <string name="mentor_eval_score_label">Nilai Mentor (0 sampai 100)</string>
     <string name="mentor_eval_score_hint">Contoh: 85</string>
     <string name="mentor_eval_grade_label">Grade: %1$s</string>
-    <string name="mentor_eval_score_invalid">Nilai mentor harus angka 0–100</string>
+    <string name="mentor_eval_score_invalid">Nilai mentor harus angka 0 sampai 100</string>
     <string name="mentor_eval_plus_label">Nilai Plus Peserta</string>
     <string name="mentor_eval_plus_item_hint">Nilai plus %1$d (mis. Disiplin tinggi)</string>
     <string name="mentor_eval_plus_add">+ Tambah nilai plus</string>
@@ -438,13 +468,14 @@
     <string name="mentor_eval_plus_min">Minimal 1 baris nilai plus</string>
     <string name="mentor_eval_competency_label">Capaian Kompetensi</string>
     <string name="mentor_eval_competency_empty">Prodi belum menambahkan standar kompetensi.</string>
-    <string name="mentor_eval_competency_percent_hint">0–100</string>
+    <string name="mentor_eval_competency_percent_hint">0 sampai 100</string>
     <string name="mentor_eval_competency_percent">%1$d%%</string>
     <string name="mentor_eval_notes_label">Catatan Umum Mentor</string>
     <string name="mentor_eval_notes_hint">Tulis catatan umum untuk peserta…</string>
     <string name="mentor_eval_save">Simpan Penilaian</string>
-    <string name="mentor_eval_saved">Penilaian mentor tersimpan.</string>
+    <string name="mentor_eval_saved">Penilaian tersimpan &amp; diajukan ke prodi.</string>
     <string name="mentor_eval_empty">Belum ada penilaian mentor.</string>
+    <string name="mentor_eval_returned">Dikembalikan prodi: %1$s</string>
     <string name="mentor_eval_score_summary">Nilai mentor: %1$s (Grade %2$s)</string>
     <!-- Standar kompetensi milik prodi (kartu di profil prodi) -->
     <string name="prodi_competency_title">Standar Kompetensi</string>
@@ -455,7 +486,7 @@
     <string name="prodi_competency_max">Maksimal %1$d kompetensi</string>
     <string name="prodi_competency_min">Minimal 1 baris kompetensi</string>
     <string name="logbook_desc_label">Deskripsi kegiatan magang</string>
-    <string name="logbook_form_mentor_notes">Catatan Mentor (read-only)</string>
+    <string name="logbook_form_mentor_notes">Catatan Mentor (hanya baca)</string>
     <!-- Notifikasi mentor -->
     <string name="mentor_notif_logbook_title">Review Logbook</string>
     <string name="mentor_notif_logbook_notice">%1$d logbook menunggu review</string>

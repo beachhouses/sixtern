@@ -74,7 +74,7 @@ data class SixternUser(
         }
 
         /**
-         * Format tampilan periode magang: "01 Jul 2026 - 31 Des 2026".
+         * Format tampilan periode magang: "01 Jul 2026 sampai 31 Des 2026".
          * Salah satu kosong -> "-".
          */
         fun formatInternshipPeriod(start: String, end: String): String {
@@ -82,11 +82,11 @@ data class SixternUser(
             return try {
                 val parser = java.text.SimpleDateFormat(DATE_PATTERN, java.util.Locale.US)
                 val display = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale("id"))
-                val s = parser.parse(start) ?: return "$start - $end"
-                val e = parser.parse(end) ?: return "$start - $end"
-                display.format(s) + " - " + display.format(e)
+                val s = parser.parse(start) ?: return "$start sampai $end"
+                val e = parser.parse(end) ?: return "$start sampai $end"
+                display.format(s) + " sampai " + display.format(e)
             } catch (e: Exception) {
-                "$start - $end"
+                "$start sampai $end"
             }
         }
 

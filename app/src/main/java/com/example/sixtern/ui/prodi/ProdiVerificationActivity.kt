@@ -1,5 +1,6 @@
 package com.example.sixtern.ui.prodi
 
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.util.Base64
@@ -21,10 +22,11 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.sixtern.R
 import com.example.sixtern.data.model.Company
+import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityProdiVerificationBinding
-import com.example.sixtern.databinding.ItemVerifyCompanyBinding
+import com.example.sixtern.databinding.ItemVerifyMentorBinding
 import com.example.sixtern.databinding.ItemVerifyUserBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.util.setupPullToRefresh
@@ -32,11 +34,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-// ===================== Adapter: verifikasi user =====================
+// ===================== Adapter: verifikasi user (klik -> detail) =====================
 
 class VerifyUserAdapter(
     private val onAccept: (SixternUser) -> Unit,
-    private val onReject: (SixternUser) -> Unit
+    private val onReject: (SixternUser) -> Unit,
+    private val onItemClick: (SixternUser) -> Unit = {}
 ) : ListAdapter<SixternUser, VerifyUserAdapter.ViewHolder>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
@@ -44,7 +47,7 @@ class VerifyUserAdapter(
     )
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) =
-        holder.bind(getItem(position), onAccept, onReject)
+        holder.bind(getItem(position), onAccept, onReject, onItemClick)
 
     class ViewHolder(private val binding: ItemVerifyUserBinding) :
         RecyclerView.ViewHolder(binding.root) {
@@ -52,13 +55,14 @@ class VerifyUserAdapter(
         fun bind(
             user: SixternUser,
             onAccept: (SixternUser) -> Unit,
-            onReject: (SixternUser) -> Unit
+            onReject: (SixternUser) -> Unit,
+            onItemClick: (SixternUser) -> Unit
         ) {
             binding.verifyAvatar.text = user.name.firstOrNull()?.uppercase() ?: "?"
             binding.verifyName.text = user.name.ifBlank { "-" }
             val nim = user.nim?.takeIf { it.isNotBlank() }
             binding.verifyDetail.text = listOfNotNull(nim, user.email.takeIf { it.isNotBlank() })
-                .joinToString(" • ").ifBlank { "-" }
+                .joinToString(" \u2022 ").ifBlank { "-" }
 
             val context = binding.root.context
             val (label, colorRes) = when (user.accountStatus) {
@@ -81,7 +85,6 @@ class VerifyUserAdapter(
                     binding.rejectButton.visibility = View.VISIBLE
                 }
                 SixternUser.ACCOUNT_REJECTED -> {
-                    // Prodi berubah pikiran: tawarkan terima ulang.
                     binding.verifyActions.visibility = View.VISIBLE
                     binding.acceptButton.visibility = View.VISIBLE
                     binding.rejectButton.visibility = View.GONE
@@ -92,6 +95,7 @@ class VerifyUserAdapter(
             }
             binding.acceptButton.setOnClickListener { onAccept(user) }
             binding.rejectButton.setOnClickListener { onReject(user) }
+            binding.root.setOnClickListener { onItemClick(user) }
         }
     }
 
@@ -103,49 +107,111 @@ class VerifyUserAdapter(
     }
 }
 
-// ===================== Adapter: verifikasi perusahaan =====================
+// ===================== Model gabungan: mentor + perusahaan =====================
 
-class VerifyCompanyAdapter(
-    private val onVerify: (Company) -> Unit
-) : ListAdapter<Company, VerifyCompanyAdapter.ViewHolder>(DIFF) {
+/**
+ * Satu baris persetujuan mentor-perusahaan: akun mentor digabung dengan
+ * perusahaan yang dikelolanya (companies.mentorId). Perusahaan pada dasarnya
+ * adalah milik mentor, jadi satu kartu mewakili satu persetujuan.
+ * Mentor tanpa perusahaan (company == null) tampil dengan catatan, begitu
+ * pula perusahaan tanpa mentor terdaftar.
+ */
+data class MentorApproval(
+    val mentor: SixternUser,
+    val company: Company?,
+    val taken: Int = 0
+) {
+    /** Menunggu bila akun mentor pending ATAU perusahaan belum diverifikasi. */
+    val isPending: Boolean
+        get() = mentor.accountStatus == SixternUser.ACCOUNT_PENDING ||
+            (company != null && !company.verified)
+}
+
+// ===================== Adapter: mentor + perusahaan (klik -> detail) =====================
+
+class VerifyMentorAdapter(
+    private val onAccept: (MentorApproval) -> Unit,
+    private val onReject: (MentorApproval) -> Unit,
+    private val onItemClick: (MentorApproval) -> Unit = {}
+) : ListAdapter<MentorApproval, VerifyMentorAdapter.ViewHolder>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
-        ItemVerifyCompanyBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        ItemVerifyMentorBinding.inflate(LayoutInflater.from(parent.context), parent, false)
     )
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) =
-        holder.bind(getItem(position), onVerify)
+        holder.bind(getItem(position), onAccept, onReject, onItemClick)
 
-    class ViewHolder(private val binding: ItemVerifyCompanyBinding) :
+    class ViewHolder(private val binding: ItemVerifyMentorBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(company: Company, onVerify: (Company) -> Unit) {
-            binding.companyName.text = company.name.ifBlank { "-" }
-            binding.companyDetail.text =
-                company.description.ifBlank { company.workDays.joinToString(", ") }
-
+        fun bind(
+            item: MentorApproval,
+            onAccept: (MentorApproval) -> Unit,
+            onReject: (MentorApproval) -> Unit,
+            onItemClick: (MentorApproval) -> Unit
+        ) {
             val context = binding.root.context
-            val (label, colorRes) = if (company.verified) {
-                context.getString(R.string.prodi_status_verified) to R.color.chip_accepted_bg
-            } else {
-                context.getString(R.string.prodi_status_pending) to R.color.chip_pending_bg
+            val mentor = item.mentor
+            val company = item.company
+            binding.mentorCompanyName.text =
+                company?.name?.takeIf { it.isNotBlank() } ?: mentor.name.ifBlank { "-" }
+            val mentorLine = mentor.name.ifBlank { "-" } +
+                if (mentor.email.isNotBlank()) " \u2022 " + mentor.email else ""
+            binding.mentorName.text = mentorLine
+            val accountLabel = when (mentor.accountStatus) {
+                SixternUser.ACCOUNT_VERIFIED -> context.getString(R.string.prodi_status_verified)
+                SixternUser.ACCOUNT_REJECTED -> context.getString(R.string.prodi_status_rejected)
+                else -> context.getString(R.string.prodi_status_pending)
             }
-            binding.companyStatus.text = label
-            binding.companyStatus.background.setTint(ContextCompat.getColor(context, colorRes))
+            val companyLabel = if (company == null) {
+                context.getString(R.string.prodi_detail_company_missing)
+            } else if (company.verified) {
+                context.getString(R.string.prodi_status_verified)
+            } else {
+                context.getString(R.string.prodi_status_pending)
+            }
+            binding.mentorDetail.text = "Akun: $accountLabel \u2022 Perusahaan: $companyLabel"
 
-            // Logo Base64 kecil bila ada; kalau kosong pakai ikon default.
-            val logo = decodeLogo(company.logoUrl)
+            val pending = item.isPending
+            val badgeLabel = if (pending) {
+                context.getString(R.string.prodi_status_pending)
+            } else if (mentor.accountStatus == SixternUser.ACCOUNT_REJECTED) {
+                context.getString(R.string.prodi_status_rejected)
+            } else {
+                context.getString(R.string.prodi_status_verified)
+            }
+            binding.mentorStatus.text = badgeLabel
+            val badgeColor = when {
+                pending -> R.color.chip_pending_bg
+                mentor.accountStatus == SixternUser.ACCOUNT_REJECTED -> R.color.chip_rejected_bg
+                else -> R.color.chip_accepted_bg
+            }
+            binding.mentorStatus.background.setTint(ContextCompat.getColor(context, badgeColor))
+
+            val logo = decodeLogo(company?.logoUrl.orEmpty())
             if (logo != null) {
-                binding.companyLogo.setImageBitmap(logo)
-                binding.companyLogo.setPadding(0, 0, 0, 0)
+                binding.mentorCompanyLogo.setImageBitmap(logo)
+                binding.mentorCompanyLogo.setPadding(0, 0, 0, 0)
             } else {
-                binding.companyLogo.setImageResource(R.drawable.ic_nav_company)
+                binding.mentorCompanyLogo.setImageResource(R.drawable.ic_nav_company)
                 val p = (10 * binding.root.resources.displayMetrics.density).toInt()
-                binding.companyLogo.setPadding(p, p, p, p)
+                binding.mentorCompanyLogo.setPadding(p, p, p, p)
             }
 
-            binding.companyActions.visibility = if (company.verified) View.GONE else View.VISIBLE
-            binding.verifyButton.setOnClickListener { onVerify(company) }
+            // Aksi cepat: setujui keduanya sekaligus bila masih ada yang menunggu;
+            // tolak hanya menolak akun mentor (perusahaan ikut nonaktif karena tanpa mentor).
+            if (pending) {
+                binding.mentorActions.visibility = View.VISIBLE
+                binding.acceptButton.visibility = View.VISIBLE
+                binding.rejectButton.visibility =
+                    if (mentor.accountStatus == SixternUser.ACCOUNT_PENDING) View.VISIBLE else View.GONE
+            } else {
+                binding.mentorActions.visibility = View.GONE
+            }
+            binding.acceptButton.setOnClickListener { onAccept(item) }
+            binding.rejectButton.setOnClickListener { onReject(item) }
+            binding.root.setOnClickListener { onItemClick(item) }
         }
 
         private fun decodeLogo(dataUri: String): android.graphics.Bitmap? = try {
@@ -161,9 +227,73 @@ class VerifyCompanyAdapter(
     }
 
     companion object {
-        private val DIFF = object : DiffUtil.ItemCallback<Company>() {
-            override fun areItemsTheSame(old: Company, new: Company) = old.id == new.id
-            override fun areContentsTheSame(old: Company, new: Company) = old == new
+        private val DIFF = object : DiffUtil.ItemCallback<MentorApproval>() {
+            override fun areItemsTheSame(old: MentorApproval, new: MentorApproval) =
+                old.mentor.uid == new.mentor.uid
+            override fun areContentsTheSame(old: MentorApproval, new: MentorApproval) = old == new
+        }
+    }
+}
+
+// ===================== Adapter: verifikasi penilaian (klik -> detail) =====================
+
+/** Satu baris antrean: gabungan evaluasi + nama/NIM mahasiswa + perusahaan. */
+data class PendingEvaluation(
+    val evaluation: Evaluation,
+    val studentName: String,
+    val studentDetail: String,
+    val companyName: String
+)
+
+class VerifyEvaluationAdapter(
+    private val onApprove: (PendingEvaluation) -> Unit,
+    private val onReturn: (PendingEvaluation) -> Unit,
+    private val onItemClick: (PendingEvaluation) -> Unit = {}
+) : ListAdapter<PendingEvaluation, VerifyEvaluationAdapter.ViewHolder>(DIFF) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
+        com.example.sixtern.databinding.ItemVerifyEvaluationBinding.inflate(
+            LayoutInflater.from(parent.context), parent, false
+        )
+    )
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) =
+        holder.bind(getItem(position), onApprove, onReturn, onItemClick)
+
+    class ViewHolder(
+        private val binding: com.example.sixtern.databinding.ItemVerifyEvaluationBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(
+            item: PendingEvaluation,
+            onApprove: (PendingEvaluation) -> Unit,
+            onReturn: (PendingEvaluation) -> Unit,
+            onItemClick: (PendingEvaluation) -> Unit
+        ) {
+            binding.evalAvatar.text =
+                item.studentName.firstOrNull()?.uppercase() ?: "?"
+            binding.evalStudentName.text = item.studentName.ifBlank { "-" }
+            binding.evalStudentDetail.text = listOf(
+                item.studentDetail.takeIf { it.isNotBlank() },
+                item.companyName.takeIf { it.isNotBlank() }
+            ).filterNotNull().joinToString(" \u2022 ").ifBlank { "-" }
+            binding.evalMentorScore.text = if (item.evaluation.mentorScore % 1.0 == 0.0) {
+                item.evaluation.mentorScore.toInt().toString()
+            } else {
+                item.evaluation.mentorScore.toString()
+            }
+            binding.approveButton.setOnClickListener { onApprove(item) }
+            binding.returnButton.setOnClickListener { onReturn(item) }
+            binding.root.setOnClickListener { onItemClick(item) }
+        }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<PendingEvaluation>() {
+            override fun areItemsTheSame(old: PendingEvaluation, new: PendingEvaluation) =
+                old.evaluation.studentId == new.evaluation.studentId
+            override fun areContentsTheSame(old: PendingEvaluation, new: PendingEvaluation) =
+                old == new
         }
     }
 }
@@ -171,15 +301,23 @@ class VerifyCompanyAdapter(
 // ===================== ViewModel =====================
 
 /** Kategori daftar verifikasi yang sedang aktif. */
-enum class VerifyTab { STUDENTS, MENTORS, COMPANIES }
+enum class VerifyTab { STUDENTS, MENTORS, EVALUATIONS }
 
 class ProdiVerificationViewModel(
-    private val repository: AuthRepository = AuthRepository()
+    private val repository: AuthRepository = AuthRepository(),
+    private val internshipRepository: com.example.sixtern.data.repository.InternshipRepository =
+        com.example.sixtern.data.repository.InternshipRepository()
 ) : ViewModel() {
 
     val students = MutableLiveData<List<SixternUser>>(emptyList())
     val mentors = MutableLiveData<List<SixternUser>>(emptyList())
     val companies = MutableLiveData<List<Company>>(emptyList())
+
+    /** Gabungan mentor + perusahaannya (satu baris = satu persetujuan). */
+    val mentorApprovals = MutableLiveData<List<MentorApproval>>(emptyList())
+
+    /** Antrean penilaian mentor menunggu persetujuan (join tampilan). */
+    val pendingEvaluations = MutableLiveData<List<PendingEvaluation>>(emptyList())
 
     private val _result = MutableLiveData<String?>()
     val result: LiveData<String?> = _result
@@ -194,14 +332,117 @@ class ProdiVerificationViewModel(
         companiesJob?.cancel()
         studentsJob = viewModelScope.launch {
             repository.observeUsersByRole(SixternUser.ROLE_MAHASISWA)
-                .collectLatest { students.value = it }
+                .collectLatest {
+                    students.value = it
+                    refreshPendingEvaluations()
+                }
         }
         mentorsJob = viewModelScope.launch {
             repository.observeUsersByRole(SixternUser.ROLE_MENTOR)
-                .collectLatest { mentors.value = it }
+                .collectLatest {
+                    mentors.value = it
+                    rebuildMentorApprovals()
+                }
         }
         companiesJob = viewModelScope.launch {
-            repository.observeCompaniesRealtime().collectLatest { companies.value = it }
+            repository.observeCompaniesRealtime().collectLatest {
+                companies.value = it
+                rebuildMentorApprovals()
+                refreshPendingEvaluations()
+            }
+        }
+        viewModelScope.launch { refreshPendingEvaluations() }
+    }
+
+    /**
+     * Gabungkan tiap mentor dengan perusahaannya (companies.mentorId).
+     * Perusahaan yatim (mentorId tak dikenal) ikut tampil sebagai baris
+     * dengan mentor placeholder agar tetap bisa diverifikasi prodi.
+     */
+    private suspend fun rebuildMentorApprovals() {
+        val mentorList = mentors.value.orEmpty()
+        val companyList = companies.value.orEmpty()
+        val byMentor = companyList.groupBy { it.mentorId }
+        val rows = mentorList.map { mentor ->
+            MentorApproval(mentor = mentor, company = byMentor[mentor.uid]?.firstOrNull())
+        }.toMutableList()
+        val knownMentorIds = mentorList.map { it.uid }.toSet()
+        companyList.filter { it.mentorId.isNotBlank() && it.mentorId !in knownMentorIds }
+            .forEach { orphan ->
+                rows.add(
+                    MentorApproval(
+                        mentor = SixternUser(
+                            uid = orphan.mentorId,
+                            role = SixternUser.ROLE_MENTOR,
+                            name = orphan.name,
+                            email = ""
+                        ),
+                        company = orphan
+                    )
+                )
+            }
+        // Isi jumlah pengaju per perusahaan agar kartu gabungan informatif.
+        try {
+            val counts = repository.countStudentsByCompany(
+                rows.mapNotNull { it.company?.id }.distinct()
+            )
+            mentorApprovals.postValue(
+                rows.map { row ->
+                    val id = row.company?.id.orEmpty()
+                    if (id.isBlank()) row else row.copy(taken = counts[id] ?: 0)
+                }.sortedWith(
+                    compareByDescending<MentorApproval> { it.isPending }
+                        .thenBy { it.mentor.name.lowercase() }
+                )
+            )
+        } catch (e: Exception) {
+            mentorApprovals.postValue(
+                rows.sortedWith(
+                    compareByDescending<MentorApproval> { it.isPending }
+                        .thenBy { it.mentor.name.lowercase() }
+                )
+            )
+        }
+    }
+    /**
+     * Bangun antrean tampilan: evaluasi `submitted` + nama/NIM mahasiswa +
+     * nama perusahaan (join di memori; data mahasiswa/perusahaan diambil
+     * dari state listener yang sudah ada).
+     */
+    private suspend fun refreshPendingEvaluations() {
+        try {
+            val submitted = internshipRepository.getSubmittedEvaluations()
+            if (submitted.isEmpty()) {
+                pendingEvaluations.postValue(emptyList())
+                return
+            }
+            val users = students.value.orEmpty().associateBy { it.uid }
+            val missing = submitted.map { it.studentId }.filter { it !in users }
+            val fetched = missing.mapNotNull {
+                try { repository.getUser(it) } catch (e: Exception) { null }
+            }.associateBy { it.uid }
+            val allUsers = users + fetched
+            val companyNames = companies.value.orEmpty().associate { it.id to it.name }
+            val companyCache = companyNames.toMutableMap()
+            pendingEvaluations.postValue(submitted.map { evaluation ->
+                val user = allUsers[evaluation.studentId]
+                val companyId = user?.companyId.orEmpty()
+                if (companyId.isNotBlank() && companyId !in companyCache) {
+                    try {
+                        repository.getCompanies().firstOrNull { it.id == companyId }
+                            ?.let { companyCache[companyId] = it.name }
+                    } catch (e: Exception) { /* abaikan */ }
+                }
+                PendingEvaluation(
+                    evaluation = evaluation,
+                    studentName = user?.name.orEmpty(),
+                    studentDetail = user?.nim?.takeIf { it.isNotBlank() }
+                        ?: user?.email.orEmpty(),
+                    companyName = companyCache[companyId].orEmpty()
+                )
+            })
+        } catch (e: Exception) {
+            _result.postValue(e.message ?: "Gagal memuat antrean penilaian")
         }
     }
 
@@ -227,6 +468,23 @@ class ProdiVerificationViewModel(
         }
     }
 
+    /**
+     * Setujui satu baris gabungan sekaligus: akun mentor diverifikasi +
+     * perusahaannya diverifikasi. Mentor tanpa perusahaan hanya akunnya.
+     */
+    fun acceptMentorApproval(item: MentorApproval) {
+        viewModelScope.launch {
+            try {
+                repository.updateAccountStatus(item.mentor.uid, SixternUser.ACCOUNT_VERIFIED)
+                val companyId = item.company?.id.orEmpty()
+                if (companyId.isNotBlank()) repository.updateCompanyVerified(companyId, true)
+                _result.value = "MENTOR_VERIFIED"
+            } catch (e: Exception) {
+                _result.value = e.message ?: "Gagal memverifikasi mentor"
+            }
+        }
+    }
+
     fun verifyCompany(companyId: String) {
         viewModelScope.launch {
             try {
@@ -234,6 +492,32 @@ class ProdiVerificationViewModel(
                 _result.value = "COMPANY_VERIFIED"
             } catch (e: Exception) {
                 _result.value = e.message ?: "Gagal memverifikasi perusahaan"
+            }
+        }
+    }
+
+    /** Prodi menyetujui penilaian: status -> finalized (komponen 30 persen aktif). */
+    fun approveEvaluation(item: PendingEvaluation) {
+        viewModelScope.launch {
+            try {
+                internshipRepository.approveEvaluation(item.evaluation.studentId)
+                _result.value = "EVAL_APPROVED"
+                refreshPendingEvaluations()
+            } catch (e: Exception) {
+                _result.value = e.message ?: "Gagal menyetujui penilaian"
+            }
+        }
+    }
+
+    /** Prodi mengembalikan penilaian ke mentor beserta alasan. */
+    fun returnEvaluation(item: PendingEvaluation, notes: String) {
+        viewModelScope.launch {
+            try {
+                internshipRepository.returnEvaluation(item.evaluation.studentId, notes)
+                _result.value = "EVAL_RETURNED"
+                refreshPendingEvaluations()
+            } catch (e: Exception) {
+                _result.value = e.message ?: "Gagal mengembalikan penilaian"
             }
         }
     }
@@ -246,8 +530,10 @@ class ProdiVerificationViewModel(
 // ===================== Activity =====================
 
 /**
- * Verifikasi pendaftaran mahasiswa, mentor, dan perusahaan oleh prodi.
- * Daftar realtime; aksi per baris langsung menyimpan ke Firestore.
+ * Verifikasi pendaftaran mahasiswa, mentor + perusahaan, dan penilaian.
+ * Tab Mentor dan Perusahaan digabung: perusahaan adalah milik mentor
+ * (companies.mentorId), jadi satu baris mewakili satu persetujuan.
+ * Ketuk baris mana pun untuk melihat detail lengkap sebelum memutuskan.
  */
 class ProdiVerificationActivity : AppCompatActivity() {
 
@@ -255,7 +541,8 @@ class ProdiVerificationActivity : AppCompatActivity() {
     private val viewModel: ProdiVerificationViewModel by viewModels()
 
     private lateinit var userAdapter: VerifyUserAdapter
-    private lateinit var companyAdapter: VerifyCompanyAdapter
+    private lateinit var mentorAdapter: VerifyMentorAdapter
+    private lateinit var evaluationAdapter: VerifyEvaluationAdapter
 
     private var activeTab: VerifyTab = VerifyTab.STUDENTS
 
@@ -269,10 +556,18 @@ class ProdiVerificationActivity : AppCompatActivity() {
 
         userAdapter = VerifyUserAdapter(
             onAccept = { viewModel.acceptUser(it.uid) },
-            onReject = { showRejectConfirm(it) }
+            onReject = { showRejectConfirm(it) },
+            onItemClick = { openStudentDetail(it) }
         )
-        companyAdapter = VerifyCompanyAdapter(
-            onVerify = { viewModel.verifyCompany(it.id) }
+        mentorAdapter = VerifyMentorAdapter(
+            onAccept = { viewModel.acceptMentorApproval(it) },
+            onReject = { showRejectMentorConfirm(it) },
+            onItemClick = { openMentorDetail(it) }
+        )
+        evaluationAdapter = VerifyEvaluationAdapter(
+            onApprove = { showApproveConfirm(it) },
+            onReturn = { showReturnDialog(it) },
+            onItemClick = { openEvaluationDetail(it) }
         )
         binding.verifyRecycler.layoutManager = LinearLayoutManager(this)
 
@@ -281,14 +576,17 @@ class ProdiVerificationActivity : AppCompatActivity() {
 
         binding.chipStudents.setOnClickListener { activeTab = VerifyTab.STUDENTS; render() }
         binding.chipMentors.setOnClickListener { activeTab = VerifyTab.MENTORS; render() }
-        binding.chipCompanies.setOnClickListener { activeTab = VerifyTab.COMPANIES; render() }
+        binding.chipEvaluations.setOnClickListener { activeTab = VerifyTab.EVALUATIONS; render() }
 
         viewModel.result.observe(this) { msg ->
             if (msg != null) {
                 val text = when (msg) {
                     "USER_VERIFIED" -> getString(R.string.prodi_verify_user_success)
                     "USER_REJECTED" -> getString(R.string.prodi_verify_user_rejected)
+                    "MENTOR_VERIFIED" -> getString(R.string.prodi_verify_mentor_success)
                     "COMPANY_VERIFIED" -> getString(R.string.prodi_verify_company_success)
+                    "EVAL_APPROVED" -> getString(R.string.prodi_eval_approved)
+                    "EVAL_RETURNED" -> getString(R.string.prodi_eval_returned)
                     else -> msg
                 }
                 Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -297,12 +595,11 @@ class ProdiVerificationActivity : AppCompatActivity() {
         }
 
         viewModel.students.observe(this) { render() }
-        viewModel.mentors.observe(this) { render() }
-        viewModel.companies.observe(this) { render() }
+        viewModel.mentorApprovals.observe(this) { render() }
+        viewModel.pendingEvaluations.observe(this) { render() }
 
         viewModel.load()
 
-        // Pull-to-refresh: muat ulang antrean verifikasi.
         binding.swipeRefresh.setupPullToRefresh { viewModel.load() }
         viewModel.students.observe(this) { binding.swipeRefresh.isRefreshing = false }
     }
@@ -314,10 +611,9 @@ class ProdiVerificationActivity : AppCompatActivity() {
 
     private fun render() {
         val students = viewModel.students.value.orEmpty()
-        val mentors = viewModel.mentors.value.orEmpty()
-        val companies = viewModel.companies.value.orEmpty()
+        val mentorRows = viewModel.mentorApprovals.value.orEmpty()
+        val pendingEvals = viewModel.pendingEvaluations.value.orEmpty()
 
-        // Chip: label + jumlah menunggu.
         fun style(chip: TextView, label: String, pendingCount: Int, active: Boolean) {
             chip.text = "$label ($pendingCount)"
             chip.setBackgroundResource(
@@ -336,40 +632,84 @@ class ProdiVerificationActivity : AppCompatActivity() {
             activeTab == VerifyTab.STUDENTS
         )
         style(
-            binding.chipMentors, getString(R.string.prodi_filter_mentors),
-            mentors.count { it.accountStatus == SixternUser.ACCOUNT_PENDING },
+            binding.chipMentors, getString(R.string.prodi_filter_mentors_companies),
+            mentorRows.count { it.isPending },
             activeTab == VerifyTab.MENTORS
         )
         style(
-            binding.chipCompanies, getString(R.string.prodi_filter_companies),
-            companies.count { !it.verified },
-            activeTab == VerifyTab.COMPANIES
+            binding.chipEvaluations, getString(R.string.prodi_filter_evaluations),
+            pendingEvals.size,
+            activeTab == VerifyTab.EVALUATIONS
         )
 
-        // Urutkan: yang menunggu di atas.
         when (activeTab) {
             VerifyTab.STUDENTS -> {
                 binding.verifyRecycler.adapter = userAdapter
                 userAdapter.submitList(students.sortedBy { it.accountStatus != SixternUser.ACCOUNT_PENDING })
             }
             VerifyTab.MENTORS -> {
-                binding.verifyRecycler.adapter = userAdapter
-                userAdapter.submitList(mentors.sortedBy { it.accountStatus != SixternUser.ACCOUNT_PENDING })
+                binding.verifyRecycler.adapter = mentorAdapter
+                mentorAdapter.submitList(mentorRows)
             }
-            VerifyTab.COMPANIES -> {
-                binding.verifyRecycler.adapter = companyAdapter
-                companyAdapter.submitList(companies.sortedBy { it.verified })
+            VerifyTab.EVALUATIONS -> {
+                binding.verifyRecycler.adapter = evaluationAdapter
+                evaluationAdapter.submitList(pendingEvals)
             }
         }
 
         val empty = when (activeTab) {
             VerifyTab.STUDENTS -> students.isEmpty()
-            VerifyTab.MENTORS -> mentors.isEmpty()
-            VerifyTab.COMPANIES -> companies.isEmpty()
+            VerifyTab.MENTORS -> mentorRows.isEmpty()
+            VerifyTab.EVALUATIONS -> pendingEvals.isEmpty()
         }
         binding.emptyState.visibility = if (empty) View.VISIBLE else View.GONE
         binding.verifyRecycler.visibility = if (empty) View.GONE else View.VISIBLE
+        if (empty && activeTab == VerifyTab.EVALUATIONS) {
+            binding.emptyState.findViewById<TextView>(
+                com.example.sixtern.R.id.emptyMessageText
+            )?.text = getString(R.string.prodi_eval_empty)
+        }
     }
+
+    /** Ketuk baris mahasiswa -> detail akun mahasiswa. */
+    private fun openStudentDetail(user: SixternUser) {
+        val intent = Intent(this, ProdiVerifyDetailActivity::class.java).apply {
+            putExtra(ProdiVerifyDetailActivity.EXTRA_MODE, ProdiVerifyDetailActivity.MODE_STUDENT)
+            putExtra(ProdiVerifyDetailActivity.EXTRA_UID, user.uid)
+            putExtra(LoginActivity.EXTRA_USER_ID, intentUid())
+            putExtra(LoginActivity.EXTRA_USER_NAME, intentName())
+        }
+        startActivity(intent)
+    }
+
+    /** Ketuk baris gabungan -> detail mentor + perusahaannya. */
+    private fun openMentorDetail(item: MentorApproval) {
+        val intent = Intent(this, ProdiVerifyDetailActivity::class.java).apply {
+            putExtra(ProdiVerifyDetailActivity.EXTRA_MODE, ProdiVerifyDetailActivity.MODE_MENTOR)
+            putExtra(ProdiVerifyDetailActivity.EXTRA_UID, item.mentor.uid)
+            putExtra(ProdiVerifyDetailActivity.EXTRA_COMPANY_ID, item.company?.id.orEmpty())
+            putExtra(LoginActivity.EXTRA_USER_ID, intentUid())
+            putExtra(LoginActivity.EXTRA_USER_NAME, intentName())
+        }
+        startActivity(intent)
+    }
+
+    /** Ketuk baris penilaian -> detail penilaian mahasiswa. */
+    private fun openEvaluationDetail(item: PendingEvaluation) {
+        val intent = Intent(this, ProdiVerifyDetailActivity::class.java).apply {
+            putExtra(ProdiVerifyDetailActivity.EXTRA_MODE, ProdiVerifyDetailActivity.MODE_EVALUATION)
+            putExtra(ProdiVerifyDetailActivity.EXTRA_UID, item.evaluation.studentId)
+            putExtra(LoginActivity.EXTRA_USER_ID, intentUid())
+            putExtra(LoginActivity.EXTRA_USER_NAME, intentName())
+        }
+        startActivity(intent)
+    }
+
+    private fun intentUid(): String =
+        intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
+
+    private fun intentName(): String =
+        intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
     private fun showRejectConfirm(user: SixternUser) {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -377,6 +717,61 @@ class ProdiVerificationActivity : AppCompatActivity() {
             .setMessage(getString(R.string.prodi_reject_user_msg, user.name))
             .setPositiveButton(getString(R.string.participants_reject)) { _, _ ->
                 viewModel.rejectUser(user.uid)
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    private fun showRejectMentorConfirm(item: MentorApproval) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.participants_reject_title))
+            .setMessage(getString(R.string.prodi_reject_mentor_msg, item.mentor.name))
+            .setPositiveButton(getString(R.string.participants_reject)) { _, _ ->
+                viewModel.rejectUser(item.mentor.uid)
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    /** Konfirmasi Setujui: nilai mentor difinalisasi, komponen 30 persen aktif. */
+    private fun showApproveConfirm(item: PendingEvaluation) {
+        val label = if (item.evaluation.mentorScore % 1.0 == 0.0) {
+            item.evaluation.mentorScore.toInt().toString()
+        } else {
+            item.evaluation.mentorScore.toString()
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.prodi_eval_approve))
+            .setMessage(
+                getString(R.string.prodi_eval_approve_msg, item.studentName, label)
+            )
+            .setPositiveButton(getString(R.string.prodi_eval_approve)) { _, _ ->
+                viewModel.approveEvaluation(item)
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    /** Dialog Kembalikan: wajib isi alasan (tersimpan di evaluations.prodiNotes). */
+    private fun showReturnDialog(item: PendingEvaluation) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_reject_reason, null)
+        val reasonInput = dialogView.findViewById<
+            com.google.android.material.textfield.TextInputEditText
+        >(R.id.rejectReasonInput)
+        reasonInput.hint = getString(R.string.prodi_eval_return_hint)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.prodi_eval_return_title))
+            .setView(dialogView)
+            .setPositiveButton(getString(R.string.prodi_eval_return)) { _, _ ->
+                val reason = reasonInput.text?.toString().orEmpty()
+                if (reason.isBlank()) {
+                    Toast.makeText(
+                        this, getString(R.string.prodi_eval_return_empty),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    viewModel.returnEvaluation(item, reason)
+                }
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
