@@ -2,12 +2,9 @@ package com.example.sixtern.ui.splash
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.LinearGradient
-import android.graphics.Shader
 import android.os.Bundle
 import android.view.animation.AnimationUtils
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import com.example.sixtern.R
 import com.example.sixtern.databinding.ActivitySplashBinding
 import com.example.sixtern.ui.auth.LoginActivity
@@ -20,7 +17,6 @@ class SplashActivity : AppCompatActivity() {
         val binding = ActivitySplashBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        applyTitleGradient(binding)
         playEntrance(binding)
 
         binding.root.postDelayed({
@@ -31,22 +27,6 @@ class SplashActivity : AppCompatActivity() {
             overridePendingTransition(android.R.anim.fade_in, R.anim.splash_out)
             finish()
         }, 2000)
-    }
-
-    /** Judul SIXTERN gradien ungu -> biru seperti mockup splashscreen.png. */
-    private fun applyTitleGradient(binding: ActivitySplashBinding) {
-        val title = binding.titleText
-        // Shader butuh lebar terukur -> pasang setelah layout selesai.
-        title.post {
-            if (title.width <= 0) return@post
-            val start = ContextCompat.getColor(this, R.color.sixtern_purple)
-            val end = ContextCompat.getColor(this, R.color.splash_bg_glow)
-            title.paint.shader = LinearGradient(
-                0f, 0f, title.width.toFloat(), 0f,
-                start, end, Shader.TileMode.CLAMP
-            )
-            title.invalidate()
-        }
     }
 
     /** Urutan animasi: latar konstelasi -> kartu logo -> judul + subtitle. */
