@@ -100,10 +100,10 @@ class ProfileActivity : AppCompatActivity() {
         binding.accountPendingText.visibility =
             if (user.accountStatus == SixternUser.ACCOUNT_PENDING) View.VISIBLE else View.GONE
 
-        // Data Diri: seluruh data profil mahasiswa.
+        // Data Diri: identitas pendaftaran + semua field yang bisa diubah lewat
+        // form Edit Profil (usia, nomor HP, bio, keahlian, portofolio, CV).
+        // Nama & email tidak diulang di sini karena sudah ada di kartu identitas.
         binding.identityBox.removeAllViews()
-        addRow(binding.identityBox, R.string.profile_label_name, user.name)
-        addRow(binding.identityBox, R.string.applicant_label_email, user.email)
         addRow(binding.identityBox, R.string.nim_hint, user.nim)
         addRow(
             binding.identityBox, R.string.profile_label_university,
