@@ -36,6 +36,9 @@ android {
         buildConfigField("String", "EMAILJS_SERVICE_ID", "\"${emailJsKey("EMAILJS_SERVICE_ID")}\"")
         buildConfigField("String", "EMAILJS_TEMPLATE_ID", "\"${emailJsKey("EMAILJS_TEMPLATE_ID")}\"")
         buildConfigField("String", "EMAILJS_PUBLIC_KEY", "\"${emailJsKey("EMAILJS_PUBLIC_KEY")}\"")
+        // Wajib untuk request dari aplikasi native (EmailJS menolak 403
+        // "Missing or invalid Private Key" tanpa kunci ini).
+        buildConfigField("String", "EMAILJS_PRIVATE_KEY", "\"${emailJsKey("EMAILJS_PRIVATE_KEY")}\"")
     }
 
     buildTypes {

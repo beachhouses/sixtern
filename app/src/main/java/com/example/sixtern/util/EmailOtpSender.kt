@@ -41,6 +41,10 @@ object EmailOtpSender {
                 put("service_id", BuildConfig.EMAILJS_SERVICE_ID)
                 put("template_id", BuildConfig.EMAILJS_TEMPLATE_ID)
                 put("user_id", BuildConfig.EMAILJS_PUBLIC_KEY)
+                // EmailJS mewajibkan private key untuk request non-browser.
+                if (BuildConfig.EMAILJS_PRIVATE_KEY.isNotBlank()) {
+                    put("accessToken", BuildConfig.EMAILJS_PRIVATE_KEY)
+                }
                 put(
                     "template_params",
                     JSONObject().apply {
@@ -68,6 +72,7 @@ object EmailOtpSender {
                     ?.use(BufferedReader::readText)
                     .orEmpty()
                 if (status !in 200..299) {
+                    android.util.Log.w("EmailOtpSender", "EmailJS gagal $status: $body")
                     throw IllegalStateException("EmailJS $status: ${body.take(160)}")
                 }
             } finally {

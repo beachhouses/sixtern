@@ -87,10 +87,11 @@ class ForgotPasswordViewModel(
             } catch (e: Exception) {
                 repository.clearPasswordReset(accountEmail)
                 _state.value = ForgotUiState.Email
-                _message.value = if (e.message == "EMAILJS_NOT_CONFIGURED") {
-                    "CONFIG_MISSING"
-                } else {
-                    "SEND_FAILED:" + e.message.orEmpty()
+                val raw = e.message.orEmpty()
+                _message.value = when {
+                    raw == "EMAILJS_NOT_CONFIGURED" -> "CONFIG_MISSING"
+                    raw.contains("Private Key", ignoreCase = true) -> "NEED_PRIVATE_KEY"
+                    else -> "SEND_FAILED:" + raw
                 }
             }
         }
@@ -254,6 +255,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
             "INVALID_EMAIL" -> getString(R.string.forgot_email_invalid)
             "EMAIL_NOT_FOUND" -> getString(R.string.forgot_email_not_found)
             "CONFIG_MISSING" -> getString(R.string.forgot_config_missing)
+            "NEED_PRIVATE_KEY" -> getString(R.string.forgot_need_private_key)
             "OTP_FORMAT" -> getString(R.string.forgot_otp_format)
             "OTP_INVALID" -> getString(R.string.forgot_otp_invalid)
             "SEND_FAILED" -> getString(R.string.forgot_send_failed, detail)
