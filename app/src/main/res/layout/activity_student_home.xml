@@ -91,6 +91,16 @@
                             android:text="-"
                             android:textColor="@color/login_text_secondary"
                             android:textSize="13sp" />
+
+                        <!-- Jurusan tampil di baris sendiri, di bawah universitas -->
+                        <TextView
+                            android:id="@+id/majorText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="-"
+                            android:textColor="@color/login_text_secondary"
+                            android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
 
