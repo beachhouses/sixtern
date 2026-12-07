@@ -33,6 +33,7 @@
     <string name="forgot_otp_format">Kode OTP harus 6 digit angka</string>
     <string name="forgot_cooldown">Tunggu %1$d detik sebelum meminta kode lagi</string>
     <string name="forgot_config_missing">Layanan email OTP belum dikonfigurasi. Isi EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, dan EMAILJS_PUBLIC_KEY di local.properties lalu build ulang.</string>
+    <string name="forgot_need_private_key">EmailJS memerlukan Private Key untuk aplikasi Android. Salin Private Key dari dashboard EmailJS (Account lalu General lalu API Keys), isi EMAILJS_PRIVATE_KEY di local.properties, lalu build ulang.</string>
     <string name="forgot_send_failed">Gagal mengirim kode OTP: %1$s</string>
     <string name="forgot_reset_email_failed">Kode benar, tetapi tautan reset gagal dikirim: %1$s</string>
     <string name="login_no_account">Belum punya akun? Pilih salah satu:</string>
