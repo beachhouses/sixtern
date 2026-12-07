@@ -48,6 +48,23 @@ class StudentProfileEditViewModel(
         portfolioUrl: String,
         cvUrl: String = ""
     ) {
+        // Usia opsional, tetapi bila diisi harus angka dan maksimal 25 tahun.
+        val cleanAge = age.trim()
+        if (cleanAge.isNotEmpty()) {
+            val ageValue = cleanAge.toIntOrNull()
+            if (ageValue == null) {
+                _message.value = "Usia harus berupa angka"
+                return
+            }
+            if (ageValue <= 0) {
+                _message.value = "Usia harus lebih dari 0 tahun"
+                return
+            }
+            if (ageValue > MAX_AGE) {
+                _message.value = "Usia tidak boleh lebih dari $MAX_AGE tahun"
+                return
+            }
+        }
         val skills = skillsRaw.split(",", ";", "\n")
             .map { it.trim() }.filter { it.isNotEmpty() }
         viewModelScope.launch {
@@ -56,7 +73,7 @@ class StudentProfileEditViewModel(
                 repository.updateStudentProfile(
                     uid = uid,
                     bio = bio.trim(),
-                    age = age.trim(),
+                    age = cleanAge,
                     phone = phone.trim(),
                     skills = skills,
                     portfolioUrl = portfolioUrl.trim(),
@@ -71,6 +88,11 @@ class StudentProfileEditViewModel(
     }
 
     fun clearMessage() { _message.value = null }
+
+    companion object {
+        /** Batas usia maksimal yang boleh diisi pada profil mahasiswa. */
+        const val MAX_AGE = 25
+    }
 }
 
 class StudentProfileEditActivity : AppCompatActivity() {
