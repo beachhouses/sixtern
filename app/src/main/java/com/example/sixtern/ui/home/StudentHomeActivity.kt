@@ -3,6 +3,7 @@ package com.example.sixtern.ui.home
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
@@ -10,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.sixtern.R
 import com.example.sixtern.data.model.Attendance
@@ -22,6 +24,7 @@ import com.example.sixtern.ui.logbook.LogbookActivity
 import com.example.sixtern.ui.logbook.LogbookFormActivity
 import com.example.sixtern.ui.profile.ProfileActivity
 import com.example.sixtern.ui.profile.StudentProfileEditActivity
+import com.example.sixtern.util.SelfieImage
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 
@@ -33,6 +36,44 @@ class StudentHomeActivity : AppCompatActivity() {
 
     /** Penanda dialog "akun belum terverifikasi" sedang/telah tampil. */
     private var blockedDialogShown = false
+
+    /** Jenis absen yang menunggu hasil selfie (in/out). Null = tidak ada. */
+    private var pendingAttendanceType: String? = null
+
+    /** File selfie sementara di cache (diisi sebelum kamera dibuka). */
+    private var pendingSelfieFile: java.io.File? = null
+
+    /**
+     * Hasil kamera untuk selfie absensi (ActivityResultContracts.TakePicture).
+     * Tidak butuh izin CAMERA karena memakai aplikasi kamera sistem; file
+     * ditulis ke cache internal lalu dibagikan lewat FileProvider.
+     */
+    private val selfieLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val type = pendingAttendanceType ?: return@registerForActivityResult
+        val file = pendingSelfieFile
+        if (!success || file == null || !file.exists()) {
+            pendingAttendanceType = null
+            pendingSelfieFile = null
+            file?.delete()
+            Toast.makeText(
+                this, getString(R.string.attendance_selfie_cancelled), Toast.LENGTH_LONG
+            ).show()
+            return@registerForActivityResult
+        }
+        val bitmap = SelfieImage.readPhoto(file)
+        if (bitmap == null) {
+            pendingAttendanceType = null
+            pendingSelfieFile = null
+            file.delete()
+            Toast.makeText(
+                this, getString(R.string.attendance_selfie_failed), Toast.LENGTH_LONG
+            ).show()
+            return@registerForActivityResult
+        }
+        showSelfieConfirmation(type, file, bitmap)
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -534,6 +575,8 @@ class StudentHomeActivity : AppCompatActivity() {
     /**
      * Jika mahasiswa di luar radius, tampilkan dialog konfirmasi dulu.
      * Absen tetap tersimpan dengan isValid = false setelah dikonfirmasi.
+     * Setelah dikonfirmasi (atau langsung bila di dalam radius), kamera
+     * dibuka untuk mengambil selfie absensi.
      */
     private fun doAttendance(type: String) {
         // Cegah ketuk ganda saat simpan sebelumnya belum selesai.
@@ -547,13 +590,81 @@ class StudentHomeActivity : AppCompatActivity() {
                 .setTitle(getString(R.string.attendance_outside_radius_title))
                 .setMessage(getString(R.string.attendance_outside_radius_msg, typeLabel))
                 .setPositiveButton(getString(R.string.attendance_outside_radius_confirm)) { _, _ ->
-                    viewModel.recordAttendance(type)
+                    launchSelfie(type)
                 }
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show()
         } else {
-            viewModel.recordAttendance(type)
+            launchSelfie(type)
         }
+    }
+
+    /**
+     * Buka aplikasi kamera untuk selfie absensi. Foto ditulis ke cache internal
+     * dan dibagikan lewat FileProvider (tidak perlu izin CAMERA maupun storage).
+     */
+    private fun launchSelfie(type: String) {
+        val file = java.io.File(cacheDir, "selfie_absensi_${System.currentTimeMillis()}.jpg")
+        try {
+            val uri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            pendingAttendanceType = type
+            pendingSelfieFile = file
+            selfieLauncher.launch(uri)
+        } catch (e: Exception) {
+            pendingAttendanceType = null
+            pendingSelfieFile = null
+            file.delete()
+            Toast.makeText(
+                this, getString(R.string.attendance_selfie_no_camera), Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /**
+     * Dialog konfirmasi selfie: preview foto + tombol "Ambil Ulang" /
+     * "Simpan Absensi". Absensi baru disimpan setelah mahasiswa menyetujui
+     * selfie-nya, sehingga wajah yang tampil di sisi mentor & prodi jelas.
+     */
+    private fun showSelfieConfirmation(
+        type: String,
+        file: java.io.File,
+        bitmap: android.graphics.Bitmap
+    ) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_selfie_preview, null)
+        dialogView.findViewById<android.widget.ImageView>(R.id.selfiePreview)
+            .setImageBitmap(bitmap)
+        dialogView.findViewById<android.widget.TextView>(R.id.selfiePreviewCaption).text =
+            getString(
+                R.string.attendance_selfie_confirm_msg
+            )
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.attendance_selfie_confirm_title))
+            .setView(dialogView)
+            .setCancelable(false)
+            .setPositiveButton(getString(R.string.attendance_selfie_save)) { _, _ ->
+                pendingAttendanceType = null
+                pendingSelfieFile = null
+                val photoDataUri = SelfieImage.encode(bitmap)
+                file.delete()
+                viewModel.recordAttendance(type, photoDataUri)
+            }
+            .setNeutralButton(getString(R.string.attendance_selfie_retake), null)
+            .setNegativeButton(getString(R.string.cancel)) { _, _ ->
+                pendingAttendanceType = null
+                pendingSelfieFile = null
+                file.delete()
+            }
+            .create()
+        dialog.setOnShowListener {
+            // Tombol "Ambil Ulang" menutup dialog lalu membuka kamera lagi.
+            dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL)
+                .setOnClickListener {
+                    dialog.dismiss()
+                    file.delete()
+                    launchSelfie(type)
+                }
+        }
+        dialog.show()
     }
 
     /** Throttle fetch GPS: terakhir kali lokasi diminta (epoch millis). */

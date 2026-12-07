@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.example.sixtern.R
 import com.example.sixtern.data.model.CampusInfo
@@ -22,7 +23,9 @@ import com.example.sixtern.databinding.ActivityProdiProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.profile.MentorProfileViewModel
 import com.example.sixtern.util.setupPullToRefresh
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ProdiProfileViewModel(
     private val repository: AuthRepository = AuthRepository()
@@ -92,13 +95,23 @@ class ProdiProfileActivity : AppCompatActivity() {
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri == null) return@registerForActivityResult
-        try {
-            val source = BitmapFactory.decodeStream(contentResolver.openInputStream(uri))
-            val dataUri = MentorProfileViewModel.bitmapToLogoDataUri(source, 256)
-            pendingLogo = dataUri
-            showLogo(dataUri)
+        // Decode cepat di main thread, kompresi JPEG di background agar UI
+        // tidak tersendat (pola sama seperti MentorProfileActivity).
+        val source: Bitmap? = try {
+            BitmapFactory.decodeStream(contentResolver.openInputStream(uri))
         } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.cv_upload_error, e.message ?: ""), Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this, getString(R.string.cv_upload_error, e.message ?: ""), Toast.LENGTH_SHORT
+            ).show()
+            null
+        }
+        val bitmap = source ?: return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.Default) {
+            val dataUri = MentorProfileViewModel.bitmapToLogoDataUri(bitmap, 256)
+            withContext(Dispatchers.Main) {
+                pendingLogo = dataUri
+                showLogo(dataUri)
+            }
         }
     }
 

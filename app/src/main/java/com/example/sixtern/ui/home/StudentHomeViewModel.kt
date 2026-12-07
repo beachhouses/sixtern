@@ -396,7 +396,14 @@ class StudentHomeViewModel(
         }
     }
 
-    fun recordAttendance(type: String) {
+    /**
+     * Simpan absensi beserta selfie-nya.
+     *
+     * @param photoUrl data URI Base64 selfie (`data:image/jpeg;base64,…`) yang
+     * dihasilkan [com.example.sixtern.util.SelfieImage] saat kamera selesai;
+     * ikut tampil di rekap absensi sisi mentor dan prodi.
+     */
+    fun recordAttendance(type: String, photoUrl: String = "") {
         val current = _state.value
         if (current !is HomeUiState.Loaded) return
         val companyId = current.user.companyId
@@ -413,7 +420,7 @@ class StudentHomeViewModel(
                     studentId = current.user.uid,
                     companyId = companyId,
                     type = type,
-                    photoUrl = "",
+                    photoUrl = photoUrl,
                     latitude = current.currentLat ?: 0.0,
                     longitude = current.currentLng ?: 0.0
                 )

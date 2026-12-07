@@ -345,6 +345,7 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
         binding.acceptButton.setOnClickListener { onAccept() }
         binding.rejectButton.setOnClickListener { onReject() }
         binding.letterButton.setOnClickListener { openLetter() }
+        binding.attendanceButton.setOnClickListener { openAttendanceReport() }
 
         viewModel.state.observe(this) { render(it) }
         viewModel.result.observe(this) { msg ->
@@ -429,6 +430,9 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
             binding.accountUniversityText.text = s.accountUniversity
             binding.letterButton.visibility =
                 if (s.letterDataUri.isBlank()) View.GONE else View.VISIBLE
+            // Prodi juga bisa membuka rekap absensi mahasiswa (termasuk selfie).
+            binding.attendanceButton.visibility =
+                if (s.user?.uid.isNullOrBlank()) View.GONE else View.VISIBLE
         } else {
             val mentorCompany = s.company?.name?.takeIf { it.isNotBlank() }
             binding.accountNimText.visibility =
@@ -439,6 +443,7 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
                 if (s.mentor?.uid.isNullOrBlank()) View.VISIBLE else View.GONE
             binding.accountUniversityText.text = getString(R.string.prodi_detail_mentor_missing)
             binding.letterButton.visibility = View.GONE
+            binding.attendanceButton.visibility = View.GONE
         }
     }
 
@@ -664,6 +669,24 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
             }
             .setNegativeButton(getString(R.string.cancel), null)
             .show()
+    }
+
+    /**
+     * Buka rekap absensi mahasiswa (layar yang sama dengan sisi mentor) agar
+     * prodi bisa memeriksa selfie tiap absensi masuk/pulang.
+     */
+    private fun openAttendanceReport() {
+        val s = viewModel.state.value ?: return
+        val uid = s.user?.uid.orEmpty()
+        if (uid.isBlank()) return
+        val intent = Intent(this, com.example.sixtern.ui.attendance.AttendanceReportActivity::class.java)
+        intent.putExtra(
+            com.example.sixtern.ui.attendance.AttendanceReportActivity.EXTRA_STUDENT_ID, uid
+        )
+        intent.putExtra(
+            com.example.sixtern.ui.attendance.AttendanceReportActivity.EXTRA_STUDENT_NAME, s.title
+        )
+        startActivity(intent)
     }
 
     /** Buka surat permohonan (PDF Base64) via FileProvider + viewer eksternal. */
