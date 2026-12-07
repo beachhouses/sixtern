@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.coordinatorlayout)
     implementation(libs.recyclerview)
     implementation(libs.swiperefresh)
+    implementation(libs.exifinterface)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

@@ -340,6 +340,12 @@ data class Attendance(
     val companyId: String = "",
     val type: String = TYPE_IN,
     val timestamp: Timestamp? = null,
+    /**
+     * Selfie absensi berupa Base64 kecil (`data:image/jpeg;base64,...`, sisi
+     * terpanjang maks 480px) agar tanpa Firebase Storage berbayar. Ditampilkan
+     * di rekap absensi sisi mentor & prodi. String kosong = absensi lama
+     * sebelum fitur selfie.
+     */
     val photoUrl: String = "",
     val location: GeoPoint? = null,
     val isValid: Boolean = false,

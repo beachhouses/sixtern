@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.viewModels
@@ -21,6 +22,7 @@ import com.example.sixtern.R
 import com.example.sixtern.data.model.Attendance
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityAttendanceReportBinding
+import com.example.sixtern.util.SelfieImage
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -87,11 +89,15 @@ class AttendanceReportAdapter : ListAdapter<Attendance, AttendanceReportAdapter.
         val timeText: TextView = view.findViewById(R.id.attendanceTime)
         val lateText: TextView = view.findViewById(R.id.attendanceLateStatus)
         val radiusText: TextView = view.findViewById(R.id.attendanceRadiusStatus)
+        val selfie: ImageView = view.findViewById(R.id.attendanceSelfie)
+        val selfieHint: TextView = view.findViewById(R.id.attendanceSelfieHint)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_attendance_report, parent, false)
+        // Sudut thumbnail selfie mengikuti bentuk background (rounded 12dp).
+        v.findViewById<ImageView>(R.id.attendanceSelfie).clipToOutline = true
         return VH(v)
     }
 
@@ -142,14 +148,73 @@ class AttendanceReportAdapter : ListAdapter<Attendance, AttendanceReportAdapter.
                 ContextCompat.getColor(ctx, R.color.chip_rejected_bg)
             )
         }
+
+        // Selfie absensi: thumbnail dari Base64 (data:image...), ketuk = perbesar.
+        val typeLabel = ctx.getString(
+            if (item.type == Attendance.TYPE_IN) R.string.attendance_type_in
+            else R.string.attendance_type_out
+        )
+        if (SelfieImage.hasSelfie(item.photoUrl)) {
+            val px = (72 * ctx.resources.displayMetrics.density).toInt()
+            val thumb = SelfieImage.decodeThumb(item.photoUrl, px)
+            if (thumb != null) {
+                holder.selfie.setPadding(0, 0, 0, 0)
+                holder.selfie.scaleType = ImageView.ScaleType.CENTER_CROP
+                holder.selfie.setImageBitmap(thumb)
+            } else {
+                holder.selfie.setPadding(0, 0, 0, 0)
+                holder.selfie.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                holder.selfie.setImageResource(R.drawable.ic_nav_profile)
+            }
+            holder.selfieHint.text = ctx.getString(R.string.attendance_selfie_tap_hint)
+            val timeLabel = sdf.format(ts)
+            holder.selfie.setOnClickListener { showSelfie(ctx, item, typeLabel, timeLabel) }
+            holder.itemView.setOnClickListener { showSelfie(ctx, item, typeLabel, timeLabel) }
+        } else {
+            holder.selfie.setPadding(
+                (18 * ctx.resources.displayMetrics.density).toInt(),
+                (18 * ctx.resources.displayMetrics.density).toInt(),
+                (18 * ctx.resources.displayMetrics.density).toInt(),
+                (18 * ctx.resources.displayMetrics.density).toInt()
+            )
+            holder.selfie.scaleType = ImageView.ScaleType.CENTER_INSIDE
+            holder.selfie.setImageResource(R.drawable.ic_nav_profile)
+            holder.selfieHint.text = ctx.getString(R.string.attendance_selfie_none)
+            holder.selfie.setOnClickListener(null)
+            holder.itemView.setOnClickListener(null)
+        }
+    }
+
+    /** Dialog selfie ukuran besar untuk memeriksa keaslian foto absensi. */
+    private fun showSelfie(
+        ctx: android.content.Context,
+        item: Attendance,
+        typeLabel: String,
+        timeLabel: String
+    ) {
+        val bitmap = SelfieImage.decode(item.photoUrl)
+        if (bitmap == null) {
+            Toast.makeText(ctx, R.string.attendance_selfie_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_selfie_view, null)
+        view.findViewById<ImageView>(R.id.selfieFull).setImageBitmap(bitmap)
+        view.findViewById<TextView>(R.id.selfieCaption).text =
+            ctx.getString(R.string.attendance_selfie_dialog_caption, typeLabel, timeLabel)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle(ctx.getString(R.string.attendance_selfie_label))
+            .setView(view)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 }
 
 // ===================== Activity =====================
 
 /**
- * Laporan absensi satu mahasiswa — dibuka dari tab Peserta mentor.
- * Menampilkan tiap record: tipe (masuk/pulang), waktu, status telat, dan radius.
+ * Laporan absensi satu mahasiswa — dibuka dari tab Peserta mentor dan dari
+ * detail verifikasi mahasiswa sisi prodi. Menampilkan tiap record: tipe
+ * (masuk/pulang), waktu, status telat, radius, dan selfie absensinya.
  */
 class AttendanceReportActivity : AppCompatActivity() {
 

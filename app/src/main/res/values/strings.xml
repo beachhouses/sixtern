@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">SixTern</string>
     <string name="tagline">Penilaian Magang, Lebih Mudah</string>
     <string name="batch_label">Batch Gen 6</string>
@@ -364,7 +364,9 @@
     <string name="prodi_eval_return_title">Kembalikan ke Mentor</string>
     <string name="prodi_eval_return_hint">Tulis alasan pengembalian…</string>
     <string name="prodi_eval_return_empty">Alasan pengembalian wajib diisi.</string>
-    <string name="prodi_eval_approved">Penilaian disetujui: komponen 30&#37; aktif.</string>
+    <!-- Persen statis memakai entity &#37; (lihat catatan 1.21.1); bukan format
+         string, jadi StringFormatInvalid diabaikan agar tidak tampil ganda. -->
+    <string name="prodi_eval_approved" tools:ignore="StringFormatInvalid">Penilaian disetujui: komponen 30&#37; aktif.</string>
     <string name="prodi_eval_returned">Penilaian dikembalikan ke mentor.</string>
     <string name="prodi_eval_empty">Belum ada penilaian menunggu persetujuan.</string>
     <string name="prodi_status_pending">Menunggu</string>
@@ -416,6 +418,20 @@
     <string name="attendance_outside_radius_confirm">Ya, Tetap Absen</string>
     <string name="attendance_done_today">&#10003; Absensi hari ini sudah selesai</string>
     <string name="attendance_not_yet">Belum absen</string>
+    <!-- Selfie absensi (fitur baru): foto diambil saat absen masuk/pulang dan
+         tampil di rekap absensi sisi mentor & prodi (disimpan Base64 kecil). -->
+    <string name="attendance_selfie_label">Selfie Absensi</string>
+    <string name="attendance_selfie_none">Tanpa selfie</string>
+    <string name="attendance_selfie_tap_hint">Ketuk untuk memperbesar</string>
+    <string name="attendance_selfie_confirm_title">Konfirmasi Selfie Absensi</string>
+    <string name="attendance_selfie_confirm_msg">Pastikan wajah terlihat jelas, karena selfie ini tampil di rekap absensi mentor dan prodi.</string>
+    <string name="attendance_selfie_retake">Ambil Ulang</string>
+    <string name="attendance_selfie_save">Simpan Absensi</string>
+    <string name="attendance_selfie_cancelled">Selfie dibatalkan, absensi belum tersimpan</string>
+    <string name="attendance_selfie_failed">Gagal memproses foto selfie, coba lagi</string>
+    <string name="attendance_selfie_no_camera">Kamera tidak tersedia di perangkat ini</string>
+    <string name="attendance_selfie_dialog_caption">%1$s, %2$s</string>
+    <string name="prodi_attendance_open">Lihat Rekap Absensi</string>
     <!-- Progres magang di kartu sapaan beranda mahasiswa -->
     <string name="internship_progress_title">Progres Magang</string>
     <string name="internship_progress_days">Hari ke %1$d dari %2$d hari (%3$d%%)</string>

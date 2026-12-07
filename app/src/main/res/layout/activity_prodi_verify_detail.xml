@@ -172,6 +172,20 @@
                             android:visibility="gone" />
 
                         <Button
+                            android:id="@+id/attendanceButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_button_outline_plum"
+                            android:backgroundTint="@null"
+                            android:text="@string/prodi_attendance_open"
+                            android:textAllCaps="false"
+                            android:textColor="@color/login_button"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <Button
                             android:id="@+id/letterButton"
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
