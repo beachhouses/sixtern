@@ -82,7 +82,6 @@
     <string name="company_logo_pick">Pilih Logo</string>
     <string name="company_logo_change">Ganti Logo</string>
     <string name="company_logo_empty">Belum ada logo. Ketuk tombol untuk memilih gambar.</string>
-    <string name="slots_hint">Slot magang</string>
     <string name="benefits_hint">Benefit (uang saku, makan, dsb.)</string>
     <string name="benefit_item_hint">Benefit %1$d (mis. Uang saku)</string>
     <string name="benefit_add">+ Tambah benefit</string>
