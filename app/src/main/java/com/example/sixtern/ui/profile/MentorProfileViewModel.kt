@@ -102,7 +102,6 @@ class MentorProfileViewModel(
         uid: String,
         companyName: String,
         description: String,
-        slotsText: String,
         benefits: List<String>,
         schedule: List<DayRow>,
         logoDataUri: String,
@@ -114,11 +113,10 @@ class MentorProfileViewModel(
             _message.value = "Nama perusahaan wajib diisi"
             return
         }
-        val slots = slotsText.toIntOrNull()
-        if (slots == null || slots <= 0) {
-            _message.value = "Slot magang harus angka lebih dari 0"
-            return
-        }
+        // Slot magang tidak lagi diisi mentor (field dihapus dari form profil).
+        // Nilai lama dipertahankan agar "sisa slot" di beranda mahasiswa tetap
+        // konsisten; perusahaan baru memakai kuota bawaan DEFAULT_SLOTS.
+        val slots = _company.value?.internshipSlots?.takeIf { it > 0 } ?: DEFAULT_SLOTS
         val cleanBenefits = benefits.map { it.trim() }.filter { it.isNotEmpty() }
         if (cleanBenefits.size > MAX_BENEFITS) {
             _message.value = "Maksimal $MAX_BENEFITS benefit"
@@ -206,6 +204,13 @@ class MentorProfileViewModel(
     companion object {
         const val MAX_BENEFITS = 10
         const val MAX_BENEFIT_LEN = 100
+
+        /**
+         * Kuota slot bawaan untuk perusahaan baru. Field slot magang sengaja
+         * tidak ditampilkan di form profil mentor; nilai ini hanya pengganti
+         * agar "sisa slot" di beranda mahasiswa tetap punya angka.
+         */
+        const val DEFAULT_SLOTS = 10
         private val TIME_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
         fun emptyWeek(): List<DayRow> = DAY_ORDER.map { DayRow(it) }

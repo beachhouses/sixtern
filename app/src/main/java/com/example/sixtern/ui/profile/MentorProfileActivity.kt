@@ -151,10 +151,6 @@ class MentorProfileActivity : AppCompatActivity() {
             if (binding.descriptionInput.text.isNullOrBlank() && company.description.isNotBlank()) {
                 binding.descriptionInput.setText(company.description)
             }
-            if (binding.slotsInput.text.isNullOrBlank()) {
-                val slots = if (company.internshipSlots > 0) company.internshipSlots.toString() else ""
-                binding.slotsInput.setText(slots)
-            }
             setBenefits(company.benefits)
             schedule = fromCompany(company).toMutableList()
             refreshScheduleRows()
@@ -210,7 +206,6 @@ class MentorProfileActivity : AppCompatActivity() {
                 uid = uid,
                 companyName = binding.companyInput.text.toString(),
                 description = binding.descriptionInput.text.toString(),
-                slotsText = binding.slotsInput.text.toString(),
                 benefits = benefitInputs.map { it.text.toString() },
                 schedule = schedule.toList(),
                 logoDataUri = logoDataUri,

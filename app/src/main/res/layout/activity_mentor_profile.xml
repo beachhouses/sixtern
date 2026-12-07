@@ -272,29 +272,8 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="@string/slots_hint"
-                        android:textColor="@color/login_text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <EditText
-                        android:id="@+id/slotsInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_login_input"
-                        android:hint="@string/slots_hint"
-                        android:importantForAutofill="no"
-                        android:inputType="number"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:textColor="@color/login_text_primary"
-                        android:textColorHint="@color/login_text_secondary"
-                        android:textSize="14sp" />
+                    <!-- Slot magang tidak lagi diisi mentor: field dihapus dari
+                         form profil (nilai lama dipertahankan di database). -->
 
                     <TextView
                         android:layout_width="wrap_content"
