@@ -260,6 +260,35 @@
     <string name="cancel">Batal</string>
     <string name="back">Kembali</string>
     <string name="edit_profile">Edit Profil</string>
+    <!-- ============ Profil lengkap mahasiswa & mentor ============ -->
+    <string name="profile_section_identity">Data Diri</string>
+    <string name="profile_section_internship">Data Magang</string>
+    <string name="profile_section_account">Data Akun</string>
+    <string name="profile_label_name">Nama</string>
+    <string name="profile_label_role">Peran</string>
+    <string name="profile_label_university">Universitas</string>
+    <string name="profile_label_major">Jurusan</string>
+    <string name="profile_label_bio">Bio</string>
+    <string name="profile_label_skills">Keahlian</string>
+    <string name="profile_label_portfolio">Portofolio</string>
+    <string name="profile_label_cv">CV</string>
+    <string name="profile_label_company">Perusahaan</string>
+    <string name="profile_label_period">Periode Magang</string>
+    <string name="profile_label_intern_status">Status Pengajuan</string>
+    <string name="profile_label_letter">Surat Permohonan</string>
+    <string name="profile_label_account_status">Status Akun</string>
+    <string name="profile_label_company_status">Status Perusahaan</string>
+    <string name="profile_label_participants">Jumlah Peserta</string>
+    <string name="profile_role_student">Mahasiswa</string>
+    <string name="profile_role_mentor">Mentor</string>
+    <string name="profile_role_prodi">Prodi</string>
+    <string name="profile_value_uploaded">Sudah diunggah</string>
+    <string name="profile_value_missing">Belum ada</string>
+    <string name="profile_status_verified">Terverifikasi</string>
+    <string name="profile_status_pending">Menunggu</string>
+    <string name="profile_status_rejected">Ditolak</string>
+    <string name="profile_status_accepted">Diterima</string>
+    <string name="profile_status_applied">Menunggu persetujuan mentor</string>
     <!-- Notifikasi status pengajuan magang di dashboard mahasiswa -->
     <string name="notice_accepted_title">Selamat, pengajuanmu diterima!</string>
     <string name="notice_accepted_body">Kamu resmi diterima magang di %1$s.</string>

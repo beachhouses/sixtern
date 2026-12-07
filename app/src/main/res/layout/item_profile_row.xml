@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Satu baris data profil: label kecil di atas, nilai di bawahnya.
+     Dipakai kartu "Data Diri" / "Data Magang" (mahasiswa) dan "Data Akun" (mentor). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/rowLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="-"
+        android:textColor="@color/login_text_secondary"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/rowValue"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:lineSpacingMultiplier="1.25"
+        android:text="-"
+        android:textColor="@color/login_text_primary"
+        android:textSize="14sp" />
+
+</LinearLayout>

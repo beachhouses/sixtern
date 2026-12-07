@@ -43,6 +43,10 @@ class MentorProfileViewModel(
     private val _company = MutableLiveData<Company?>()
     val company: LiveData<Company?> = _company
 
+    /** Data akun mentor (nama, email, status verifikasi) untuk kartu profil. */
+    private val _user = MutableLiveData<SixternUser?>()
+    val user: LiveData<SixternUser?> = _user
+
     private val _saving = MutableLiveData(false)
     val saving: LiveData<Boolean> = _saving
 
@@ -64,6 +68,7 @@ class MentorProfileViewModel(
             // membuka nav Peserta tanpa login ulang.
             try {
                 val user = repository.getUser(uid)
+                _user.value = user
                 _accountPending.value =
                     user?.accountStatus == SixternUser.ACCOUNT_PENDING
             } catch (e: Exception) {

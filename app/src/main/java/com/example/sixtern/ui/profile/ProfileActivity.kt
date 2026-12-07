@@ -2,12 +2,17 @@ package com.example.sixtern.ui.profile
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.R
@@ -17,16 +22,35 @@ import com.example.sixtern.ui.home.StudentNav
 import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
+/** State profil: akun (mahasiswa/mentor) + perusahaan tempat magang bila ada. */
+data class ProfileState(
+    val user: SixternUser? = null,
+    val company: Company? = null
+)
+
 class ProfileViewModel(
     private val repository: AuthRepository = AuthRepository()
 ) : ViewModel() {
-    private val _user = MutableLiveData<SixternUser?>()
-    val user: LiveData<SixternUser?> = _user
+    private val _state = MutableLiveData(ProfileState())
+    val state: LiveData<ProfileState> = _state
+
     fun load(uid: String) {
         viewModelScope.launch {
-            _user.value = try { repository.getUser(uid) } catch (e: Exception) { null }
+            val user = try { repository.getUser(uid) } catch (e: Exception) { null }
+            val companyId = user?.companyId?.takeIf { it.isNotBlank() }
+            val company = if (companyId == null) {
+                null
+            } else {
+                try {
+                    repository.getCompanies().firstOrNull { it.id == companyId }
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            _state.value = ProfileState(user, company)
         }
     }
+
     fun logout() = repository.signOut()
 }
 
@@ -41,14 +65,10 @@ class ProfileActivity : AppCompatActivity() {
         viewModel.load(uid)
         binding.profileNav.itemIconTintList = null
         StudentNav.setup(binding.profileNav, this, R.id.nav_profile, uid)
-        viewModel.user.observe(this) { user ->
-            if (user != null) {
-                binding.avatarText.text = user.name.firstOrNull()?.uppercase() ?: "S"
-                binding.nameText.text = user.name
-                binding.emailText.text = user.email
-                binding.roleText.text = user.role
-                binding.nimText.text = user.nim ?: "-"
-            }
+        viewModel.state.observe(this) { state ->
+            binding.swipeRefresh.isRefreshing = false
+            val user = state.user ?: return@observe
+            renderProfile(user, state.company)
         }
         binding.editProfileButton.setOnClickListener {
             val intent = Intent(this, StudentProfileEditActivity::class.java)
@@ -67,6 +87,120 @@ class ProfileActivity : AppCompatActivity() {
             if (uid.isNotBlank()) viewModel.load(uid)
             else binding.swipeRefresh.isRefreshing = false
         }
-        viewModel.user.observe(this) { binding.swipeRefresh.isRefreshing = false }
+    }
+
+    /** Isi kartu identitas, Data Diri, dan Data Magang dengan semua data user. */
+    private fun renderProfile(user: SixternUser, company: Company?) {
+        // Kartu identitas (atas).
+        binding.avatarText.text = user.name.firstOrNull()?.uppercase() ?: "S"
+        binding.nameText.text = user.name.trim().ifBlank { "-" }
+        binding.emailText.text = user.email.trim().ifBlank { "-" }
+        binding.roleText.text = roleLabel(user.role)
+        renderAccountBadge(user.accountStatus)
+        binding.accountPendingText.visibility =
+            if (user.accountStatus == SixternUser.ACCOUNT_PENDING) View.VISIBLE else View.GONE
+
+        // Data Diri: seluruh data profil mahasiswa.
+        binding.identityBox.removeAllViews()
+        addRow(binding.identityBox, R.string.profile_label_name, user.name)
+        addRow(binding.identityBox, R.string.applicant_label_email, user.email)
+        addRow(binding.identityBox, R.string.nim_hint, user.nim)
+        addRow(
+            binding.identityBox, R.string.profile_label_university,
+            user.university.ifBlank { SixternUser.DEFAULT_UNIVERSITY }
+        )
+        addRow(
+            binding.identityBox, R.string.profile_label_major,
+            user.major.ifBlank { SixternUser.DEFAULT_MAJOR }
+        )
+        addRow(binding.identityBox, R.string.applicant_label_age, user.age)
+        addRow(binding.identityBox, R.string.applicant_label_phone, user.phone)
+        addRow(binding.identityBox, R.string.profile_label_bio, user.bio)
+        addRow(
+            binding.identityBox, R.string.profile_label_skills,
+            user.skills.filter { it.isNotBlank() }.joinToString(", ")
+        )
+        addRow(binding.identityBox, R.string.profile_label_portfolio, user.portfolioUrl)
+        addRow(
+            binding.identityBox, R.string.profile_label_cv,
+            getString(
+                if (user.cvUrl.isBlank()) R.string.profile_value_missing
+                else R.string.profile_value_uploaded
+            )
+        )
+
+        // Data Magang: perusahaan, periode, status pengajuan, surat, alasan tolak.
+        binding.internshipBox.removeAllViews()
+        addRow(
+            binding.internshipBox, R.string.profile_label_company,
+            company?.name?.takeIf { it.isNotBlank() } ?: getString(R.string.no_company)
+        )
+        addRow(
+            binding.internshipBox, R.string.profile_label_period,
+            SixternUser.formatInternshipPeriod(user.internshipStartDate, user.internshipEndDate)
+        )
+        addRow(
+            binding.internshipBox, R.string.profile_label_intern_status,
+            internshipStatusLabel(user.internshipStatus)
+        )
+        addRow(
+            binding.internshipBox, R.string.profile_label_letter,
+            getString(
+                if (user.applicationLetterUrl.isBlank()) R.string.profile_value_missing
+                else R.string.profile_value_uploaded
+            )
+        )
+        if (user.rejectionReason.isNotBlank()) {
+            addRow(
+                binding.internshipBox, R.string.applicant_rejection_reason_label,
+                user.rejectionReason
+            )
+        }
+    }
+
+    /** Tambah satu baris label + nilai ke kartu data profil (kosong = "-"). */
+    private fun addRow(container: LinearLayout, labelRes: Int, value: String?) {
+        val row = layoutInflater.inflate(R.layout.item_profile_row, container, false)
+        row.findViewById<TextView>(R.id.rowLabel).text = getString(labelRes)
+        row.findViewById<TextView>(R.id.rowValue).text =
+            value?.trim()?.takeIf { it.isNotBlank() } ?: "-"
+        container.addView(row)
+    }
+
+    /** Badge status akun: terverifikasi (hijau), menunggu (navy), ditolak (merah). */
+    private fun renderAccountBadge(status: String) {
+        val textRes: Int
+        val colorRes: Int
+        when (status) {
+            SixternUser.ACCOUNT_VERIFIED -> {
+                textRes = R.string.profile_status_verified
+                colorRes = R.color.sixtern_success_green
+            }
+            SixternUser.ACCOUNT_REJECTED -> {
+                textRes = R.string.profile_status_rejected
+                colorRes = R.color.sixtern_alert_red
+            }
+            else -> {
+                textRes = R.string.profile_status_pending
+                colorRes = R.color.login_button
+            }
+        }
+        binding.accountStatusBadge.text = getString(textRes)
+        binding.accountStatusBadge.background?.mutate()
+            ?.setTint(ContextCompat.getColor(this, colorRes))
+    }
+
+    /** Nama peran untuk badge: Mahasiswa / Mentor / Prodi. */
+    private fun roleLabel(role: String): String = when (role) {
+        SixternUser.ROLE_MENTOR -> getString(R.string.profile_role_mentor)
+        SixternUser.ROLE_PRODI -> getString(R.string.profile_role_prodi)
+        else -> getString(R.string.profile_role_student)
+    }
+
+    /** Status pengajuan magang dengan bahasa mahasiswa. */
+    private fun internshipStatusLabel(status: String): String = when (status) {
+        SixternUser.STATUS_ACCEPTED -> getString(R.string.profile_status_accepted)
+        SixternUser.STATUS_REJECTED -> getString(R.string.profile_status_rejected)
+        else -> getString(R.string.profile_status_applied)
     }
 }

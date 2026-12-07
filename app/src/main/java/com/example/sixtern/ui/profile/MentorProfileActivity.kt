@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 import com.example.sixtern.R
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.DAY_ORDER
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.databinding.ActivityMentorProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.auth.MentorNav
@@ -131,13 +133,13 @@ class MentorProfileActivity : AppCompatActivity() {
         // Muat jumlah pengajuan untuk badge notifikasi di bottom nav.
         viewModel.applicantCount.observe(this) { count ->
             MentorNav.setBadge(binding.mentorNav, count)
+            renderAccountSection()
         }
 
-        binding.greetingText.text = if (name.isBlank()) {
-            getString(R.string.mentor_home_greeting_fallback)
-        } else {
-            getString(R.string.mentor_home_greeting, name)
-        }
+        // Kartu identitas + Data Akun: ikut segar saat user/perusahaan berubah.
+        viewModel.user.observe(this) { renderAccountSection() }
+        viewModel.company.observe(this) { renderAccountSection() }
+        renderAccountSection()
 
         viewModel.company.observe(this) { company ->
             if (company == null) return@observe
@@ -296,6 +298,94 @@ class MentorProfileActivity : AppCompatActivity() {
     }
 
     // ---------- Logo ----------
+
+    /**
+     * Kartu identitas + kartu Data Akun mentor (semua data akun ditampilkan):
+     * nama, email, peran, status akun, perusahaan, status perusahaan, peserta.
+     * Data yang pasti tidak ditampilkan "-" bila bisa dipakai teks informatif.
+     */
+    private fun renderAccountSection() {
+        val fallbackName = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
+        val user = viewModel.user.value
+        val name = user?.name?.takeIf { it.isNotBlank() } ?: fallbackName
+        val company = viewModel.company.value
+
+        // Kartu identitas.
+        binding.avatarText.text = name.firstOrNull()?.uppercase() ?: "M"
+        binding.greetingText.text = if (name.isBlank()) {
+            getString(R.string.mentor_home_greeting_fallback)
+        } else {
+            getString(R.string.mentor_home_greeting, name)
+        }
+        binding.mentorEmailText.text = user?.email?.trim()?.takeIf { it.isNotBlank() } ?: "-"
+        renderAccountBadge(user?.accountStatus ?: SixternUser.ACCOUNT_VERIFIED)
+
+        // Kartu Data Akun.
+        binding.accountBox.removeAllViews()
+        addRow(R.string.profile_label_name, name)
+        addRow(R.string.applicant_label_email, user?.email)
+        addRow(R.string.profile_label_role, getString(R.string.profile_role_mentor))
+        addRow(
+            R.string.profile_label_account_status,
+            accountStatusLabel(user?.accountStatus)
+        )
+        addRow(
+            R.string.profile_label_company,
+            company?.name?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.mentor_home_company_none)
+        )
+        addRow(
+            R.string.profile_label_company_status,
+            when {
+                company == null -> getString(R.string.mentor_home_company_none)
+                company.verified -> getString(R.string.profile_status_verified)
+                else -> getString(R.string.profile_status_pending)
+            }
+        )
+        addRow(
+            R.string.profile_label_participants,
+            (viewModel.applicantCount.value ?: 0).toString()
+        )
+    }
+
+    /** Tambah satu baris label + nilai ke kartu Data Akun (kosong = "-"). */
+    private fun addRow(labelRes: Int, value: String?) {
+        val row = layoutInflater.inflate(R.layout.item_profile_row, binding.accountBox, false)
+        row.findViewById<TextView>(R.id.rowLabel).text = getString(labelRes)
+        row.findViewById<TextView>(R.id.rowValue).text =
+            value?.trim()?.takeIf { it.isNotBlank() } ?: "-"
+        binding.accountBox.addView(row)
+    }
+
+    /** Badge status akun: terverifikasi (hijau), menunggu (navy), ditolak (merah). */
+    private fun renderAccountBadge(status: String) {
+        val textRes: Int
+        val colorRes: Int
+        when (status) {
+            SixternUser.ACCOUNT_VERIFIED -> {
+                textRes = R.string.profile_status_verified
+                colorRes = R.color.sixtern_success_green
+            }
+            SixternUser.ACCOUNT_REJECTED -> {
+                textRes = R.string.profile_status_rejected
+                colorRes = R.color.sixtern_alert_red
+            }
+            else -> {
+                textRes = R.string.profile_status_pending
+                colorRes = R.color.login_button
+            }
+        }
+        binding.accountStatusBadge.text = getString(textRes)
+        binding.accountStatusBadge.background?.mutate()
+            ?.setTint(ContextCompat.getColor(this, colorRes))
+    }
+
+    /** Label status akun untuk baris Data Akun. */
+    private fun accountStatusLabel(status: String?): String = when (status) {
+        SixternUser.ACCOUNT_REJECTED -> getString(R.string.profile_status_rejected)
+        SixternUser.ACCOUNT_PENDING -> getString(R.string.profile_status_pending)
+        else -> getString(R.string.profile_status_verified)
+    }
 
     private fun renderLogoPreview() {
         val bmp = decodeLogoDataUri(logoDataUri)
