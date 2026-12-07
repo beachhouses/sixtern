@@ -38,6 +38,12 @@ class LoginActivity : AppCompatActivity() {
             startActivity(Intent(this, MentorRegisterActivity::class.java))
         }
 
+        // Lupa kata sandi: verifikasi OTP ke email (semua peran) sebelum
+        // mengatur kata sandi baru lewat tautan resmi Firebase.
+        binding.forgotLink.setOnClickListener {
+            startActivity(Intent(this, ForgotPasswordActivity::class.java))
+        }
+
         viewModel.state.observe(this) { state ->
             when (state) {
                 is AuthUiState.Idle -> showLoading(false)

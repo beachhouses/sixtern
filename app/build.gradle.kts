@@ -1,7 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.services)
 }
+
+// ---- Kredensial EmailJS untuk OTP lupa kata sandi ----
+// Dibaca dari local.properties (TIDAK ikut repo) atau properti Gradle (-P).
+// Isi 3 baris ini di local.properties: EMAILJS_SERVICE_ID / EMAILJS_TEMPLATE_ID / EMAILJS_PUBLIC_KEY
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun emailJsKey(name: String): String =
+    (localProps.getProperty(name) ?: providers.gradleProperty(name).orNull ?: "").trim()
 
 android {
     namespace = "com.example.sixtern"
@@ -17,6 +30,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Kredensial pengirim OTP (EmailJS). Kosong = fitur memberi pesan
+        // "konfigurasi belum lengkap" saat mencoba mengirim kode.
+        buildConfigField("String", "EMAILJS_SERVICE_ID", "\"${emailJsKey("EMAILJS_SERVICE_ID")}\"")
+        buildConfigField("String", "EMAILJS_TEMPLATE_ID", "\"${emailJsKey("EMAILJS_TEMPLATE_ID")}\"")
+        buildConfigField("String", "EMAILJS_PUBLIC_KEY", "\"${emailJsKey("EMAILJS_PUBLIC_KEY")}\"")
     }
 
     buildTypes {
