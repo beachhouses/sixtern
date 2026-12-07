@@ -33,6 +33,11 @@
             android:theme="@style/Theme.Sixtern.Login" />
 
         <activity
+            android:name=".ui.auth.ForgotPasswordActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Sixtern.Login" />
+
+        <activity
             android:name=".ui.auth.StudentRegisterActivity"
             android:exported="false"
             android:theme="@style/Theme.Sixtern.Login" />

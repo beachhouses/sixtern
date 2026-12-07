@@ -3,6 +3,7 @@ package com.example.sixtern.data.repository
 import com.example.sixtern.data.model.CampusInfo
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.DAY_ORDER
+import com.example.sixtern.data.model.PasswordReset
 import com.example.sixtern.data.model.SixternUser
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -448,4 +449,107 @@ class AuthRepository(
     }
 
     fun currentUid(): String? = auth.currentUser?.uid
+
+    // ===================== Lupa kata sandi (OTP email) =====================
+
+    /**
+     * Cari akun berdasarkan email — dipakai validasi lupa kata sandi.
+     * Email disimpan apa adanya saat registrasi, jadi dicoba versi apa adanya
+     * lalu huruf kecil. Berlaku untuk semua peran (mahasiswa/mentor/prodi).
+     */
+    suspend fun findUserByEmail(email: String): SixternUser? {
+        val raw = email.trim()
+        if (raw.isBlank()) return null
+        val candidates = listOf(raw, raw.lowercase()).distinct()
+        for (candidate in candidates) {
+            val snapshot = firestore.collection(SixternUser.COLLECTION)
+                .whereEqualTo("email", candidate)
+                .limit(1)
+                .get()
+                .await()
+            val user = snapshot.documents.firstOrNull()
+                ?.toObject(SixternUser::class.java)
+            if (user != null) return user
+        }
+        return null
+    }
+
+    /**
+     * Simpan OTP baru untuk email tersebut (kode disimpan sebagai hash).
+     * @return sisa jeda (milidetik) bila masih dalam masa cooldown; 0 = tersimpan.
+     */
+    suspend fun savePasswordResetOtp(email: String, code: String): Long {
+        val ref = firestore.collection(PasswordReset.COLLECTION).document(resetDocId(email))
+        val now = System.currentTimeMillis()
+        val snapshot = try {
+            ref.get().await()
+        } catch (e: Exception) {
+            null
+        }
+        if (snapshot != null && snapshot.exists()) {
+            val createdAt = snapshot.getLong("createdAt") ?: 0L
+            val elapsed = now - createdAt
+            if (elapsed in 0 until PasswordReset.RESEND_COOLDOWN_MILLIS) {
+                return PasswordReset.RESEND_COOLDOWN_MILLIS - elapsed
+            }
+        }
+        ref.set(
+            mapOf(
+                "email" to email.trim(),
+                "codeHash" to sha256(code),
+                "createdAt" to now,
+                "expiresAt" to now + PasswordReset.TTL_MILLIS,
+                "attempts" to 0,
+                "verified" to false
+            )
+        ).await()
+        return 0L
+    }
+
+    /**
+     * Cocokkan kode OTP: harus belum kedaluwarsa, belum melewati batas
+     * percobaan, dan hash-nya sama. Setiap percobaan dihitung.
+     */
+    suspend fun verifyPasswordResetOtp(email: String, code: String): Boolean {
+        val ref = firestore.collection(PasswordReset.COLLECTION).document(resetDocId(email))
+        val snapshot = try {
+            ref.get().await()
+        } catch (e: Exception) {
+            return false
+        }
+        if (!snapshot.exists()) return false
+        val attempts = snapshot.getLong("attempts") ?: 0L
+        if (attempts >= PasswordReset.MAX_ATTEMPTS) return false
+        val expiresAt = snapshot.getLong("expiresAt") ?: 0L
+        val storedHash = snapshot.getString("codeHash").orEmpty()
+        val matches = System.currentTimeMillis() <= expiresAt &&
+            storedHash.isNotBlank() &&
+            storedHash == sha256(code)
+        ref.update("attempts", FieldValue.increment(1)).await()
+        if (matches) ref.update("verified", true).await()
+        return matches
+    }
+
+    /** Email reset sandi resmi Firebase (langkah akhir setelah OTP terverifikasi). */
+    suspend fun sendPasswordResetEmail(email: String) {
+        auth.sendPasswordResetEmail(email.trim()).await()
+    }
+
+    /** Hapus dokumen OTP setelah dipakai agar tidak bisa dipakai ulang. */
+    suspend fun clearPasswordReset(email: String) {
+        try {
+            firestore.collection(PasswordReset.COLLECTION)
+                .document(resetDocId(email)).delete().await()
+        } catch (e: Exception) {
+            // Gagal hapus tidak boleh menggagalkan alur reset.
+        }
+    }
+
+    private fun resetDocId(email: String): String = email.trim().lowercase()
+
+    private fun sha256(value: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 }

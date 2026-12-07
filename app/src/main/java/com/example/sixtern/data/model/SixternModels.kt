@@ -392,3 +392,34 @@ data class Evaluation(
         const val STATUS_FINALIZED = "finalized"
     }
 }
+
+/**
+ * Permintaan reset kata sandi lewat OTP email (koleksi `password_resets`).
+ * Doc id = email (huruf kecil) agar satu email hanya punya satu OTP aktif.
+ * Kode TIDAK disimpan mentah: hanya hash SHA-256 agar tidak terbaca langsung
+ * di Firestore. Berlaku untuk semua peran (mahasiswa, mentor, prodi).
+ */
+data class PasswordReset(
+    val email: String = "",
+    val codeHash: String = "",
+    val createdAt: Long = 0,
+    val expiresAt: Long = 0,
+    val attempts: Int = 0,
+    val verified: Boolean = false
+) {
+    companion object {
+        const val COLLECTION = "password_resets"
+
+        /** Panjang kode OTP yang dikirim ke email. */
+        const val OTP_LENGTH = 6
+
+        /** Masa berlaku kode (10 menit). */
+        const val TTL_MILLIS = 10 * 60 * 1000L
+
+        /** Jeda minimal sebelum boleh minta kode baru (60 detik). */
+        const val RESEND_COOLDOWN_MILLIS = 60 * 1000L
+
+        /** Maksimal salah memasukkan kode sebelum harus minta kode baru. */
+        const val MAX_ATTEMPTS = 5
+    }
+}
