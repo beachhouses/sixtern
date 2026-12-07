@@ -171,7 +171,7 @@ class StudentHomeActivity : AppCompatActivity() {
                 is HomeUiState.Loading -> binding.loadingBar.visibility = View.VISIBLE
                 is HomeUiState.PendingVerification -> {
                     binding.loadingBar.visibility = View.GONE
-                    renderPendingVerification(state.user.name)
+                    renderPendingVerification(state.user)
                 }
                 is HomeUiState.Loaded -> {
                     binding.loadingBar.visibility = View.GONE
@@ -342,9 +342,7 @@ class StudentHomeActivity : AppCompatActivity() {
         // -> pastikan grup pending disembunyikan lagi.
         binding.verificationGroup.visibility = View.GONE
         val user = state.user
-        binding.avatarText.text = user.name.firstOrNull()?.uppercase() ?: "S"
-        binding.nimText.text = user.nim ?: "-"
-        binding.universityText.text = user.university + ", " + user.major
+        renderIdentity(user)
         renderInternshipProgress(user)
         if (state.hasCompany) {
             // MODE 1: sudah magang -> dashboard penuh.
@@ -369,12 +367,37 @@ class StudentHomeActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderPendingVerification(displayName: String) {
-        val name = displayName.ifBlank {
+    /**
+     * Isi kartu sapaan: avatar inisial, NIM, dan identitas kampus/prodi.
+     * Dipakai mode dashboard (Loaded) DAN mode menunggu verifikasi prodi,
+     * sehingga NIM dari pendaftaran tidak lagi tampil "-" saat akun pending.
+     */
+    private fun renderIdentity(user: com.example.sixtern.data.model.SixternUser) {
+        val name = user.name.ifBlank {
+            intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
+        }
+        binding.avatarText.text = name.firstOrNull()?.uppercase() ?: "S"
+        // NIM diisi saat pendaftaran; kosong/null = memang belum ada.
+        binding.nimText.text = user.nim?.trim()?.takeIf { it.isNotBlank() } ?: "-"
+        // Universitas di baris pertama, jurusan di baris bawahnya (view terpisah).
+        val campus = user.university.trim().ifBlank {
+            com.example.sixtern.data.model.SixternUser.DEFAULT_UNIVERSITY
+        }
+        val program = user.major.trim().ifBlank {
+            com.example.sixtern.data.model.SixternUser.DEFAULT_MAJOR
+        }
+        binding.universityText.text = campus
+        binding.majorText.text = program
+    }
+
+    private fun renderPendingVerification(user: com.example.sixtern.data.model.SixternUser) {
+        val name = user.name.ifBlank {
             intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
         }
         binding.greetingText.text = if (name.isBlank()) "Halo!" else "Halo, $name!"
-        binding.avatarText.text = name.firstOrNull()?.uppercase() ?: "S"
+        // NIM + identitas kampus juga diisi pada mode pending (sebelumnya
+        // dibiarkan default "-" sehingga terlihat seperti data belum ada).
+        renderIdentity(user)
         binding.dashboardGroup.visibility = View.GONE
         binding.companyPickerGroup.visibility = View.GONE
         binding.applicationNoticeCard.visibility = View.GONE

@@ -37,6 +37,10 @@ class MentorHomeViewModel(
     private val _company = MutableLiveData<Company?>()
     val company: LiveData<Company?> = _company
 
+    /** Data akun mentor (nama + email) untuk kartu sapaan beranda. */
+    private val _user = MutableLiveData<SixternUser?>()
+    val user: LiveData<SixternUser?> = _user
+
     private val _applicants = MutableLiveData<List<SixternUser>>(emptyList())
     val applicants: LiveData<List<SixternUser>> = _applicants
 
@@ -59,6 +63,7 @@ class MentorHomeViewModel(
             } catch (e: Exception) {
                 null
             }
+            _user.value = user
             _accountPending.value = user?.accountStatus == SixternUser.ACCOUNT_PENDING
             _accountRejected.value = user?.accountStatus == SixternUser.ACCOUNT_REJECTED
 
@@ -125,11 +130,9 @@ class MentorHomeActivity : AppCompatActivity() {
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         val name = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
-        binding.greetingText.text = if (name.isBlank()) {
-            getString(R.string.mentor_home_greeting_fallback)
-        } else {
-            getString(R.string.mentor_home_greeting, name)
-        }
+        // Kartu sapaan mengikuti aturan kartu mahasiswa (avatar + nama +
+        // baris identitas bertingkat), jadi diisi lewat helper yang sama.
+        renderGreetingCard()
 
         binding.mentorNav.itemIconTintList = null
         MentorNav.setup(binding.mentorNav, this, R.id.nav_home, uid, name)
@@ -143,7 +146,11 @@ class MentorHomeActivity : AppCompatActivity() {
         viewModel.applicants.observe(this) { binding.swipeRefresh.isRefreshing = false }
         viewModel.company.observe(this) { binding.swipeRefresh.isRefreshing = false }
 
+        viewModel.user.observe(this) { renderGreetingCard() }
+
         viewModel.company.observe(this) { company ->
+            // Baris identitas "perusahaan" di kartu sapaan ikut segar.
+            renderGreetingCard()
             binding.companyStatusText.text = if (company == null) {
                 getString(R.string.mentor_home_company_empty)
             } else {
@@ -212,6 +219,31 @@ class MentorHomeActivity : AppCompatActivity() {
             startActivity(intent)
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
+        }
+    }
+
+    /**
+     * Isi kartu sapaan mentor dengan aturan yang sama seperti beranda
+     * mahasiswa: avatar inisial + "Halo, Nama!" lalu baris identitas
+     * bertingkat (email di atas, nama perusahaan di baris bawahnya).
+     * Data yang pasti tidak pernah ditampilkan "-": email dari akun, dan
+     * perusahaan memakai teks "Perusahaan belum diisi" bila belum ada.
+     */
+    private fun renderGreetingCard() {
+        val fallbackName = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
+        val user = viewModel.user.value
+        val name = user?.name?.takeIf { it.isNotBlank() } ?: fallbackName
+        binding.greetingText.text = if (name.isBlank()) {
+            getString(R.string.mentor_home_greeting_fallback)
+        } else {
+            getString(R.string.mentor_home_greeting, name)
+        }
+        binding.avatarText.text = name.firstOrNull()?.uppercase() ?: "M"
+        val email = user?.email?.trim().orEmpty()
+        binding.mentorEmailText.text = email.ifBlank { "-" }
+        val companyName = viewModel.company.value?.name?.trim().orEmpty()
+        binding.mentorCompanyText.text = companyName.ifBlank {
+            getString(R.string.mentor_home_company_none)
         }
     }
 

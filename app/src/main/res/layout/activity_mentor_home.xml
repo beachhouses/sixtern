@@ -29,29 +29,81 @@
                 android:paddingTop="12dp"
                 android:paddingBottom="20dp">
 
-                <TextView
-                    android:id="@+id/greetingText"
+                <!-- Kartu sapaan (aturan sama dengan beranda mahasiswa):
+                     kartu putih + avatar inisial + nama, lalu baris identitas
+                     bertingkat, email di atas dan perusahaan di bawahnya. -->
+                <LinearLayout
+                    android:id="@+id/greetingCard"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/mentor_home_greeting_fallback"
-                    android:textColor="@color/login_text_primary"
-                    android:textSize="24sp"
-                    android:textStyle="bold"
+                    android:background="@drawable/bg_home_card"
+                    android:elevation="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="20dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <TextView
+                        android:id="@+id/avatarText"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_icon_circle"
+                        android:gravity="center"
+                        android:text="M"
+                        android:textColor="@color/login_button"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/greetingText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/mentor_home_greeting_fallback"
+                            android:textColor="@color/login_text_primary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/mentorEmailText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="-"
+                            android:textColor="@color/login_text_secondary"
+                            android:textSize="13sp" />
+
+                        <!-- Perusahaan di baris sendiri, di bawah email -->
+                        <TextView
+                            android:id="@+id/mentorCompanyText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/mentor_home_company_none"
+                            android:textColor="@color/login_text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/homeSubtitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="@string/mentor_home_subtitle"
                     android:textColor="@color/login_text_secondary"
                     android:textSize="14sp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/greetingText" />
+                    app:layout_constraintTop_toBottomOf="@id/greetingCard" />
 
                 <!-- Kartu menunggu verifikasi prodi (akun / perusahaan).
                      Kartu ini tampil di ATAS; kartu perusahaan di bawahnya tetap

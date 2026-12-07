@@ -6,8 +6,8 @@ data class SixternUser(
     val name: String = "",
     val email: String = "",
     val nim: String? = null,
-    val major: String = "Teknologi Informasi",
-    val university: String = "Universitas Sumatera Utara",
+    val major: String = DEFAULT_MAJOR,
+    val university: String = DEFAULT_UNIVERSITY,
     val photoUrl: String? = null,
     val companyId: String? = null,
     // Profil tambahan mahasiswa
@@ -45,6 +45,10 @@ data class SixternUser(
         const val ROLE_MENTOR = "mentor"
         const val ROLE_PRODI = "prodi"
         const val COLLECTION = "users"
+
+        /** Identitas kampus tetap (TI USU) — dipakai sebagai fallback tampilan. */
+        const val DEFAULT_UNIVERSITY = "Universitas Sumatera Utara"
+        const val DEFAULT_MAJOR = "Teknologi Informasi"
 
         const val STATUS_PENDING = "pending"
         const val STATUS_ACCEPTED = "accepted"

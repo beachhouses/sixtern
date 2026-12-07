@@ -35,6 +35,8 @@
     <string name="mentor_home_greeting">Halo, %1$s!</string>
     <string name="mentor_home_greeting_fallback">Halo, Mentor!</string>
     <string name="mentor_home_subtitle">Lengkapi profil perusahaanmu agar mahasiswa bisa memilih tempat magang.</string>
+    <!-- Baris identitas kartu sapaan mentor (analog universitas/jurusan mahasiswa). -->
+    <string name="mentor_home_company_none">Perusahaan belum diisi</string>
     <string name="save_company_button">Simpan Perusahaan</string>
     <string name="mentor_home_company_button">Lengkapi Profil Perusahaan</string>
     <string name="mentor_home_company_done">%1$s • %2$s</string>
