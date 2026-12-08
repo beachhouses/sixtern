@@ -343,7 +343,7 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.verificationGroup.visibility = View.GONE
         val user = state.user
         renderIdentity(user)
-        renderInternshipProgress(user)
+        renderInternshipProgress(state)
         if (state.hasCompany) {
             // MODE 1: sudah magang -> dashboard penuh.
             binding.dashboardGroup.visibility = View.VISIBLE
@@ -400,15 +400,50 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.dashboardGroup.visibility = View.GONE
         binding.companyPickerGroup.visibility = View.GONE
         binding.applicationNoticeCard.visibility = View.GONE
+        binding.internshipProgressGroup.visibility = View.GONE
         binding.verificationGroup.visibility = View.VISIBLE
     }
 
     /**
      * Progres magang di bawah kartu sapaan: ProgressBar + teks "Hari ke-X
      * dari Y hari (Z%)" dari tanggal masuk - tanggal selesai pengajuan.
-     * Hanya tampil di Mode 1 (sudah diterima); sembunyi bila tanpa periode.
+     *
+     * Progres HANYA berjalan setelah pengajuan DITERIMA mentor. Selama status
+     * masih pending (atau ditolak) yang ditampilkan hanya status pengajuan,
+     * sehingga periode yang diusulkan tidak tampak seolah magang sudah mulai.
      */
-    private fun renderInternshipProgress(user: com.example.sixtern.data.model.SixternUser) {
+    private fun renderInternshipProgress(state: HomeUiState.Loaded) {
+        val user = state.user
+        val companyName = state.company?.name?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.internship_progress_company_fallback)
+
+        // Belum diterima mentor: status pengajuan, bukan progres berjalan.
+        if (user.internshipStatus != com.example.sixtern.data.model.SixternUser.STATUS_ACCEPTED) {
+            if (user.companyId.isNullOrBlank()) {
+                binding.internshipProgressGroup.visibility = View.GONE
+                return
+            }
+            binding.internshipProgressGroup.visibility = View.VISIBLE
+            binding.internshipProgressBar.visibility = View.GONE
+            binding.internshipProgressTitle.text = getString(R.string.internship_progress_status_title)
+            if (user.internshipStatus == com.example.sixtern.data.model.SixternUser.STATUS_REJECTED) {
+                binding.internshipProgressText.text = getString(
+                    R.string.internship_progress_rejected, companyName
+                )
+                binding.internshipProgressText.setTextColor(
+                    ContextCompat.getColor(this, R.color.chip_rejected_bg)
+                )
+            } else {
+                binding.internshipProgressText.text = getString(
+                    R.string.internship_progress_pending, companyName
+                )
+                binding.internshipProgressText.setTextColor(
+                    ContextCompat.getColor(this, R.color.login_button)
+                )
+            }
+            return
+        }
+
         val (elapsed, total, percent) =
             com.example.sixtern.data.model.SixternUser.internshipProgress(
                 user.internshipStartDate, user.internshipEndDate
@@ -418,7 +453,12 @@ class StudentHomeActivity : AppCompatActivity() {
             return
         }
         binding.internshipProgressGroup.visibility = View.VISIBLE
+        binding.internshipProgressBar.visibility = View.VISIBLE
         binding.internshipProgressBar.progress = percent
+        binding.internshipProgressTitle.text = getString(R.string.internship_progress_title)
+        binding.internshipProgressText.setTextColor(
+            ContextCompat.getColor(this, R.color.sixtern_green_deep)
+        )
         val today = System.currentTimeMillis()
         val parser = java.text.SimpleDateFormat(
             com.example.sixtern.data.model.SixternUser.DATE_PATTERN, java.util.Locale.US

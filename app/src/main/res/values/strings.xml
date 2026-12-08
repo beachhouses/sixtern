@@ -490,6 +490,11 @@
     <string name="internship_progress_not_started">Magang dimulai %1$s</string>
     <string name="internship_progress_finished">Magang selesai: %1$d hari terlaksana</string>
     <string name="internship_progress_empty">Periode magang belum tersedia</string>
+    <!-- Status pengajuan pada kartu progres (progres baru berjalan setelah diterima mentor) -->
+    <string name="internship_progress_status_title">Status Pengajuan</string>
+    <string name="internship_progress_pending">Menunggu persetujuan mentor di %1$s</string>
+    <string name="internship_progress_rejected">Pengajuan ke %1$s ditolak, silakan ajukan ke tempat lain</string>
+    <string name="internship_progress_company_fallback">tempat magang</string>
     <!-- Badge logbook harian di beranda mahasiswa (bawah kartu absensi) -->
     <string name="daily_logbook_title">Logbook Harian</string>
     <string name="daily_logbook_open">Belum isi logbook hari ini • batas pukul %1$s</string>
