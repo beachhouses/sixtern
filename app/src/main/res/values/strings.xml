@@ -168,8 +168,6 @@
     <string name="choose_company_subtitle">Kamu belum terdaftar di tempat magang mana pun. Pilih salah satu perusahaan berikut untuk mulai magang.</string>
     <string name="choose_company_empty_title">Belum Ada Perusahaan</string>
     <string name="choose_company_empty">Belum ada perusahaan yang terdaftar di aplikasi. Coba lagi nanti atau hubungi mentor.</string>
-    <string name="choose_company_slots">%1$d slot</string>
-    <string name="company_slots_left">Sisa %1$d dari %2$d slot</string>
     <string name="choose_company_schedule">%1$s • %2$s sampai %3$s</string>
     <string name="choose_company_join">Pilih</string>
     <string name="choose_company_joined">Berhasil bergabung dengan %1$s! Memuat berandamu…</string>
@@ -179,7 +177,6 @@
     <string name="company_detail_schedule">Jadwal Kerja</string>
     <string name="company_detail_location">Lokasi Magang</string>
     <string name="company_detail_apply">Ajukan magang di perusahaan ini</string>
-    <string name="company_detail_full">Kuota magang perusahaan ini sudah penuh</string>
     <string name="company_detail_confirm">Ajukan magang ke %1$s?\n\n%2$s</string>
     <string name="need_company_first">Pilih tempat magang dulu di beranda untuk membuka fitur ini</string>
     <string name="logbook_subtitle">Catat dan pantau progres magangmu.</string>
@@ -404,7 +401,6 @@
     <string name="prodi_detail_mentor_missing">Mentor belum terdaftar untuk perusahaan ini.</string>
     <string name="prodi_detail_company_missing">Mentor ini belum memiliki data perusahaan.</string>
     <string name="prodi_detail_schedule_label">Jadwal Kerja</string>
-    <string name="prodi_detail_slots_label">Slot magang: %1$d</string>
     <string name="prodi_detail_radius_label">Radius absensi: %1$s m</string>
     <string name="prodi_detail_letter_label">Surat permohonan magang</string>
     <string name="prodi_detail_applicants_label">%1$d mahasiswa mengajukan ke perusahaan ini</string>

@@ -260,15 +260,6 @@
                             android:orientation="vertical" />
 
                         <TextView
-                            android:id="@+id/companySlotsText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:textColor="@color/sixtern_success_green"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
                             android:id="@+id/companyLocationText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"

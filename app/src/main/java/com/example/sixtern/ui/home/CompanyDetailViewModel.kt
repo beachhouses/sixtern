@@ -14,7 +14,6 @@ sealed class CompanyDetailUiState {
     data object Loading : CompanyDetailUiState()
     data class Loaded(
         val company: Company,
-        val taken: Int,
         val companyAddress: String? = null,
         /** companyId yang sudah diajukan user (null = belum pernah ajukan). */
         val userAppliedCompanyId: String? = null,
@@ -50,11 +49,6 @@ class CompanyDetailViewModel(
                 val company = authRepository.getCompanies()
                     .firstOrNull { it.id == companyId }
                     ?: throw IllegalStateException("Perusahaan tidak ditemukan")
-                val taken = try {
-                    authRepository.countStudentsByCompany(listOf(companyId))[companyId] ?: 0
-                } catch (e: Exception) {
-                    0
-                }
                 // Cek apakah user sudah mengajukan ke perusahaan mana pun.
                 val user = if (uid.isNotBlank()) {
                     try { authRepository.getUser(uid) } catch (e: Exception) { null }
@@ -63,7 +57,7 @@ class CompanyDetailViewModel(
                 val userStatus = user?.internshipStatus ?: SixternUser.STATUS_PENDING
 
                 _state.value = CompanyDetailUiState.Loaded(
-                    company, taken,
+                    company,
                     userAppliedCompanyId = appliedId,
                     userStatus = userStatus
                 )

@@ -20,7 +20,6 @@ import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.DAY_ORDER
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.model.scheduleSummary
-import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityCompanyDetailBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.profile.MentorProfileViewModel
@@ -95,7 +94,7 @@ class CompanyDetailActivity : AppCompatActivity() {
                     binding.loadingBar.visibility = View.GONE
                     binding.contentGroup.visibility = View.VISIBLE
                     renderCompany(
-                        state.company, state.taken, state.companyAddress,
+                        state.company, state.companyAddress,
                         state.userAppliedCompanyId, state.userStatus, uid
                     )
                 }
@@ -155,11 +154,6 @@ class CompanyDetailActivity : AppCompatActivity() {
         binding.applyButton.setOnClickListener {
             val loaded = viewModel.state.value as? CompanyDetailUiState.Loaded
                 ?: return@setOnClickListener
-            val left = AuthRepository.remainingSlots(loaded.company, loaded.taken)
-            if (left <= 0) {
-                Toast.makeText(this, R.string.company_detail_full, Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
             showApplyDialog(uid, loaded.company)
         }
 
@@ -269,15 +263,12 @@ class CompanyDetailActivity : AppCompatActivity() {
 
     private fun renderCompany(
         company: Company,
-        taken: Int,
         address: String? = null,
         userAppliedCompanyId: String? = null,
         userStatus: String = "",
         uid: String = ""
     ) {
-        val left = AuthRepository.remainingSlots(company, taken)
         binding.companyName.text = company.name.ifBlank { "-" }
-        binding.companySlots.text = getString(R.string.company_slots_left, left, company.internshipSlots)
         binding.companyScheduleSummary.text = company.scheduleSummary()
 
         if (company.description.isBlank()) {
@@ -379,7 +370,7 @@ class CompanyDetailActivity : AppCompatActivity() {
             }
             alreadyAppliedHere && userStatus == com.example.sixtern.data.model.SixternUser.STATUS_REJECTED -> {
                 // Ditolak — tombol ajukan aktif kembali agar bisa mengajukan ulang.
-                binding.applyButton.isEnabled = left > 0
+                binding.applyButton.isEnabled = true
                 binding.cancelButton.visibility = View.GONE
                 binding.applyStatusText.visibility = View.VISIBLE
                 binding.applyStatusText.text = getString(R.string.apply_rejected_reapply)
@@ -415,11 +406,6 @@ class CompanyDetailActivity : AppCompatActivity() {
                 binding.applyStatusText.setTextColor(
                     androidx.core.content.ContextCompat.getColor(this, R.color.login_text_secondary)
                 )
-            }
-            left <= 0 -> {
-                binding.applyButton.isEnabled = false
-                binding.cancelButton.visibility = View.GONE
-                binding.applyStatusText.visibility = View.GONE
             }
             else -> {
                 binding.applyButton.isEnabled = true

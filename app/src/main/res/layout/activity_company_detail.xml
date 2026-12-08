@@ -90,16 +90,6 @@
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/companySlots"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="-"
-                                android:textColor="@color/sixtern_success_green"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
                                 android:id="@+id/companyScheduleSummary"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"

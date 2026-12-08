@@ -486,10 +486,6 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
             }
             binding.companyScheduleBox.addView(row)
         }
-        val left = try {
-            com.example.sixtern.data.repository.AuthRepository.remainingSlots(company, s.applicantsCount)
-        } catch (e: Exception) { company.internshipSlots }
-        binding.companySlotsText.text = getString(R.string.company_slots_left, left, company.internshipSlots)
         val loc = company.location
         binding.companyLocationText.text = if (loc == null) {
             getString(R.string.company_detail_location) + ": -"

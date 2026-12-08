@@ -31,8 +31,6 @@ sealed class HomeUiState {
         val currentLng: Double?,
         val availableCompanies: List<Company> = emptyList(),
         val companiesError: String? = null,
-        /** companyId -> jumlah mahasiswa terdaftar (untuk hitung sisa slot). */
-        val takenSlots: Map<String, Int> = emptyMap(),
         /** Absensi masuk hari ini (null = belum absen). */
         val todayCheckIn: Attendance? = null,
         /** Absensi pulang hari ini (null = belum absen pulang). */
@@ -290,19 +288,12 @@ class StudentHomeViewModel(
                 val needCompanyList = user.internshipStatus != SixternUser.STATUS_ACCEPTED
                 var companiesError: String? = loadNotice
                 var available: List<Company> = emptyList()
-                var taken: Map<String, Int> = emptyMap()
                 if (needCompanyList) {
                     try {
                         // Hanya perusahaan yang sudah diverifikasi prodi yang
                         // boleh dipilih mahasiswa; yang baru dibuat mentor
                         // menunggu persetujuan prodi dulu.
                         available = authRepository.getCompanies(forceServer, verifiedOnly = true)
-                        // Sisa slot: hitung pendaftar per perusahaan.
-                        taken = try {
-                            authRepository.countStudentsByCompany(available.map { it.id })
-                        } catch (e: Exception) {
-                            emptyMap()
-                        }
                     } catch (e: Exception) {
                         companiesError = listOfNotNull(loadNotice, friendlyHomeMessage(e))
                             .distinct().joinToString("\n")
@@ -335,7 +326,6 @@ class StudentHomeViewModel(
                         ?: (previous as? HomeUiState.Loaded)?.currentLng,
                     availableCompanies = available,
                     companiesError = companiesError,
-                    takenSlots = taken,
                     todayCheckIn = todayAttendance.first,
                     todayCheckOut = todayAttendance.second,
                     logbookDoneToday = logbookDoneToday
