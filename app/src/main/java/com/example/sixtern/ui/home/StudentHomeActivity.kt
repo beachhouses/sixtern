@@ -353,7 +353,6 @@ class StudentHomeActivity : AppCompatActivity() {
             // MODE 2: belum memilih -> daftar perusahaan yang bisa dipilih.
             binding.dashboardGroup.visibility = View.GONE
             binding.companyPickerGroup.visibility = View.VISIBLE
-            companyAdapter.updateTakenSlots(state.takenSlots)
             companyAdapter.submitList(state.availableCompanies)
             val isEmpty = state.availableCompanies.isEmpty()
             binding.companyEmptyCard.visibility = if (isEmpty) View.VISIBLE else View.GONE

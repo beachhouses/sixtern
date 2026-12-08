@@ -12,15 +12,10 @@ import com.example.sixtern.databinding.ItemCompanyPickBinding
 import com.example.sixtern.ui.profile.MentorProfileViewModel
 
 /** Daftar perusahaan di beranda (saat belum punya companyId).
- * Kartu bisa diklik -> buka detail; sisa slot ditampilkan bila tersedia. */
+ * Kartu bisa diklik -> buka detail perusahaan. */
 class CompanyPickAdapter(
-    private var takenSlots: Map<String, Int> = emptyMap(),
     private val onPick: (Company) -> Unit
 ) : ListAdapter<Company, CompanyPickAdapter.ViewHolder>(DIFF) {
-
-    fun updateTakenSlots(taken: Map<String, Int>) {
-        takenSlots = taken
-    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemCompanyPickBinding.inflate(
@@ -30,7 +25,7 @@ class CompanyPickAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(getItem(position), takenSlots[getItem(position).id] ?: 0)
+        holder.bind(getItem(position))
     }
 
     class ViewHolder(
@@ -40,12 +35,8 @@ class CompanyPickAdapter(
 
         private val context get() = binding.root.context
 
-        fun bind(company: Company, taken: Int) {
-            val left = (company.internshipSlots - taken).coerceAtLeast(0)
+        fun bind(company: Company) {
             binding.companyName.text = company.name.ifBlank { "-" }
-            binding.companySlots.text = context.getString(
-                R.string.company_slots_left, left, company.internshipSlots
-            )
             binding.companySchedule.text = company.scheduleSummary()
             val desc = company.description.ifBlank { "" }
             val benefits = company.benefits.joinToString(", ").ifBlank { "-" }
