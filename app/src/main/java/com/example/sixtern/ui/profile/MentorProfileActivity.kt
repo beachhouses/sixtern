@@ -31,6 +31,7 @@ import com.example.sixtern.databinding.ActivityMentorProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.auth.MentorNav
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.MAX_BENEFITS
+import com.example.sixtern.util.StatusBadge
 import com.example.sixtern.util.setupPullToRefresh
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.MAX_BENEFIT_LEN
 import com.example.sixtern.ui.profile.MentorProfileViewModel.Companion.bitmapToLogoDataUri
@@ -371,8 +372,8 @@ class MentorProfileActivity : AppCompatActivity() {
             }
         }
         binding.accountStatusBadge.text = getString(textRes)
-        binding.accountStatusBadge.background?.mutate()
-            ?.setTint(ContextCompat.getColor(this, colorRes))
+        // Latar gelap (hijau/navy/merah) memakai teks putih yang kontras.
+        StatusBadge.apply(this, binding.accountStatusBadge, colorRes)
     }
 
     /** Label status akun untuk baris Data Akun. */

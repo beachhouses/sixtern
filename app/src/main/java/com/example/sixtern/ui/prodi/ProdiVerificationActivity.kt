@@ -29,6 +29,7 @@ import com.example.sixtern.databinding.ActivityProdiVerificationBinding
 import com.example.sixtern.databinding.ItemVerifyMentorBinding
 import com.example.sixtern.databinding.ItemVerifyUserBinding
 import com.example.sixtern.ui.auth.LoginActivity
+import com.example.sixtern.util.StatusBadge
 import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -74,9 +75,8 @@ class VerifyUserAdapter(
                     context.getString(R.string.prodi_status_pending) to R.color.chip_pending_bg
             }
             binding.verifyStatus.text = label
-            binding.verifyStatus.background.setTint(
-                ContextCompat.getColor(context, colorRes)
-            )
+            // Latar biru muda (pending) memakai teks navy; hijau/merah memakai putih.
+            StatusBadge.apply(context, binding.verifyStatus, colorRes)
 
             when (user.accountStatus) {
                 SixternUser.ACCOUNT_PENDING -> {
@@ -187,7 +187,7 @@ class VerifyMentorAdapter(
                 mentor.accountStatus == SixternUser.ACCOUNT_REJECTED -> R.color.chip_rejected_bg
                 else -> R.color.chip_accepted_bg
             }
-            binding.mentorStatus.background.setTint(ContextCompat.getColor(context, badgeColor))
+            StatusBadge.apply(context, binding.mentorStatus, badgeColor)
 
             val logo = decodeLogo(company?.logoUrl.orEmpty())
             if (logo != null) {

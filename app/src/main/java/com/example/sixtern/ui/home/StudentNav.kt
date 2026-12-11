@@ -27,6 +27,8 @@ object StudentNav {
             badge.isVisible = true
             badge.number = count
             badge.backgroundColor = 0xFFC0392B.toInt() // merah alert SixTern
+            // Angka badge selalu putih agar kontras di atas latar merah.
+            badge.setBadgeTextColor(android.graphics.Color.WHITE)
         } else {
             bar.removeBadge(itemId)
         }

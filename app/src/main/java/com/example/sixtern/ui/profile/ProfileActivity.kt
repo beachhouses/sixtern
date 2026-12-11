@@ -19,6 +19,7 @@ import com.example.sixtern.R
 import com.example.sixtern.databinding.ActivityProfileBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.home.StudentNav
+import com.example.sixtern.util.StatusBadge
 import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
@@ -187,8 +188,8 @@ class ProfileActivity : AppCompatActivity() {
             }
         }
         binding.accountStatusBadge.text = getString(textRes)
-        binding.accountStatusBadge.background?.mutate()
-            ?.setTint(ContextCompat.getColor(this, colorRes))
+        // Latar gelap (hijau/navy/merah) memakai teks putih yang kontras.
+        StatusBadge.apply(this, binding.accountStatusBadge, colorRes)
     }
 
     /** Nama peran untuk badge: Mahasiswa / Mentor / Prodi. */
