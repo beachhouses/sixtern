@@ -48,6 +48,19 @@ data class SixternUser(
         const val ROLE_PRODI = "prodi"
         const val COLLECTION = "users"
 
+        /** Panjang NIM yang valid: tepat 9 digit angka. */
+        const val NIM_LENGTH = 9
+
+        /**
+         * True bila NIM tepat [NIM_LENGTH] digit angka (spasi di tepi diabaikan).
+         * Dipakai form registrasi mahasiswa (input dibatasi `maxLength=9` dan
+         * `digits=0123456789`) agar NIM tidak bisa berisi huruf/simbol.
+         */
+        fun isValidNim(nim: String?): Boolean {
+            val clean = nim?.trim().orEmpty()
+            return clean.length == NIM_LENGTH && clean.all { it in '0'..'9' }
+        }
+
         /** Identitas kampus tetap (TI USU) — dipakai sebagai fallback tampilan. */
         const val DEFAULT_UNIVERSITY = "Universitas Sumatera Utara"
         const val DEFAULT_MAJOR = "Teknologi Informasi"

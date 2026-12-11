@@ -52,6 +52,8 @@
     <string name="register_subtitle">Isi data dan pilih tempat magang</string>
     <string name="name_hint">Nama lengkap</string>
     <string name="nim_hint">NIM</string>
+    <!-- NIM dibatasi 9 digit angka pada form registrasi mahasiswa -->
+    <string name="nim_format_hint">NIM harus 9 digit angka</string>
     <string name="company_hint">Tempat magang</string>
     <string name="register_button">Daftar</string>
     <string name="has_account_login">Sudah punya akun? Masuk</string>
