@@ -236,6 +236,16 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
+                <!-- CV wajib: penanda wajib diisi -->
+                <TextView
+                    android:id="@+id/cvRequiredHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/cv_required_hint"
+                    android:textColor="@color/login_text_secondary"
+                    android:textSize="12sp" />
+
                 <TextView
                     android:id="@+id/cvStatusText"
                     android:layout_width="match_parent"
