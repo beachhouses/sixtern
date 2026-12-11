@@ -121,6 +121,7 @@ class ProfileActivity : AppCompatActivity() {
             user.skills.filter { it.isNotBlank() }.joinToString(", ")
         )
         addRow(binding.identityBox, R.string.profile_label_portfolio, user.portfolioUrl)
+        addRow(binding.identityBox, R.string.profile_label_linkedin, user.linkedinUrl)
         addRow(
             binding.identityBox, R.string.profile_label_cv,
             getString(

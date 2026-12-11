@@ -16,6 +16,8 @@ data class SixternUser(
     val phone: String = "",
     val skills: List<String> = emptyList(),
     val portfolioUrl: String = "",
+    /** Link LinkedIn mahasiswa (opsional), terpisah dari portfolio & CV. */
+    val linkedinUrl: String = "",
     val cvUrl: String = "",
     // Status pengajuan magang
     val internshipStatus: String = STATUS_PENDING,

@@ -614,6 +614,24 @@
                         android:layout_marginTop="8dp"
                         android:textColor="@color/sixtern_purple"
                         android:textSize="14sp" />
+
+                    <!-- Link LinkedIn (opsional) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/applicant_linkedin_label"
+                        android:textColor="@color/login_text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/linkedinText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/sixtern_purple"
+                        android:textSize="14sp" />
                 </LinearLayout>
 
                 <!-- Kartu CV -->

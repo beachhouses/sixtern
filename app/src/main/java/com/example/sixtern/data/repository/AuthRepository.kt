@@ -166,6 +166,7 @@ class AuthRepository(
             "phone" to user.phone,
             "skills" to user.skills,
             "portfolioUrl" to user.portfolioUrl,
+            "linkedinUrl" to user.linkedinUrl,
             "cvUrl" to user.cvUrl,
             "internshipStatus" to user.internshipStatus,
             "rejectionReason" to user.rejectionReason,
@@ -205,7 +206,7 @@ class AuthRepository(
      * Firestore addSnapshotListener push update setiap ada perubahan dokumen
      * di koleksi users yang companyId-nya cocok — tanpa perlu polling.
      */
-    /** Update field profil tambahan mahasiswa (bio, age, phone, skills, portfolioUrl). */
+    /** Update field profil tambahan mahasiswa (bio, age, phone, skills, portfolio, linkedin, cv). */
     suspend fun updateStudentProfile(
         uid: String,
         bio: String,
@@ -213,6 +214,7 @@ class AuthRepository(
         phone: String,
         skills: List<String>,
         portfolioUrl: String,
+        linkedinUrl: String = "",
         cvUrl: String = ""
     ) {
         firestore.collection(SixternUser.COLLECTION).document(uid).update(
@@ -222,6 +224,7 @@ class AuthRepository(
                 "phone" to phone,
                 "skills" to skills,
                 "portfolioUrl" to portfolioUrl,
+                "linkedinUrl" to linkedinUrl,
                 "cvUrl" to cvUrl
             )
         ).await()
