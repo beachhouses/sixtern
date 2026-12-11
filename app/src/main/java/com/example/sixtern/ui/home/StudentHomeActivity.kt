@@ -94,7 +94,13 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.companyRecycler.adapter = companyAdapter
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         val name = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
-        binding.greetingText.text = if (name.isBlank()) "Halo!" else "Halo, $name!"
+        // Sapaan awal (optimistis) dari intent; setelah data user tiba, nama
+        // dirender ulang oleh renderIdentity() dari Firestore.
+        binding.greetingText.text = if (name.isBlank()) {
+            getString(R.string.student_home_greeting_fallback)
+        } else {
+            getString(R.string.student_home_greeting, name)
+        }
         viewModel.load(uid)
         requestLocation()
         binding.homeMenuBar.itemIconTintList = null
@@ -372,8 +378,16 @@ class StudentHomeActivity : AppCompatActivity() {
      * sehingga NIM dari pendaftaran tidak lagi tampil "-" saat akun pending.
      */
     private fun renderIdentity(user: com.example.sixtern.data.model.SixternUser) {
-        val name = user.name.ifBlank {
+        val name = user.name.trim().ifBlank {
             intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
+        }
+        // Nama pada kartu sapaan SELALU dirender dari data user (bukan hanya dari
+        // extra intent). Intent dari bottom nav hanya membawa uid, sehingga
+        // sebelumnya nama hilang setiap kali kembali ke beranda dari layar lain.
+        binding.greetingText.text = if (name.isBlank()) {
+            getString(R.string.student_home_greeting_fallback)
+        } else {
+            getString(R.string.student_home_greeting, name)
         }
         binding.avatarText.text = name.firstOrNull()?.uppercase() ?: "S"
         // NIM diisi saat pendaftaran; kosong/null = memang belum ada.
@@ -390,12 +404,8 @@ class StudentHomeActivity : AppCompatActivity() {
     }
 
     private fun renderPendingVerification(user: com.example.sixtern.data.model.SixternUser) {
-        val name = user.name.ifBlank {
-            intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
-        }
-        binding.greetingText.text = if (name.isBlank()) "Halo!" else "Halo, $name!"
-        // NIM + identitas kampus juga diisi pada mode pending (sebelumnya
-        // dibiarkan default "-" sehingga terlihat seperti data belum ada).
+        // Kartu sapaan (nama, avatar, NIM, kampus, prodi) dirender dari data user
+        // lewat satu pintu yang sama seperti mode dashboard.
         renderIdentity(user)
         binding.dashboardGroup.visibility = View.GONE
         binding.companyPickerGroup.visibility = View.GONE

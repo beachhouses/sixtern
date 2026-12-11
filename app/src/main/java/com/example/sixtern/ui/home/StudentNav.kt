@@ -85,7 +85,15 @@ object StudentNav {
                 return@setOnItemSelectedListener false
             }
             val intent = when (item.itemId) {
-                R.id.nav_home -> Intent(activity, StudentHomeActivity::class.java)
+                // Beranda: kembali ke instance beranda yang sudah ada di back stack
+                // (CLEAR_TOP + SINGLE_TOP) alih-alih membuat activity baru. Intent
+                // nav hanya membawa uid, sehingga instance baru membuat kartu
+                // sapaan kehilangan nama (extra nama kosong) dan layar menumpuk.
+                R.id.nav_home -> Intent(activity, StudentHomeActivity::class.java).also { i ->
+                    i.addFlags(
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+                }
                 R.id.nav_logbook -> Intent(activity, LogbookActivity::class.java)
                 R.id.nav_evaluation -> Intent(activity, EvaluationActivity::class.java)
                 R.id.nav_notification -> Intent(activity, StudentNotificationActivity::class.java).also { i ->

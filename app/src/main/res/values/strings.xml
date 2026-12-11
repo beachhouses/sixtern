@@ -60,6 +60,9 @@
     <string name="mentor_register_subtitle">Buat akun mentormu dulu. Data perusahaan diisi setelah masuk</string>
     <string name="mentor_home_greeting">Halo, %1$s!</string>
     <string name="mentor_home_greeting_fallback">Halo, Mentor!</string>
+    <!-- Kartu sapaan beranda mahasiswa (nama selalu dari data user) -->
+    <string name="student_home_greeting">Halo, %1$s!</string>
+    <string name="student_home_greeting_fallback">Halo!</string>
     <string name="mentor_home_subtitle">Lengkapi profil perusahaanmu agar mahasiswa bisa memilih tempat magang.</string>
     <!-- Baris identitas kartu sapaan mentor (analog universitas/jurusan mahasiswa). -->
     <string name="mentor_home_company_none">Perusahaan belum diisi</string>
@@ -371,6 +374,8 @@
     <string name="student_notif_pending_body">Pengajuanmu ke %1$s sedang ditinjau oleh mentor. Harap tunggu.</string>
     <!-- CV mahasiswa -->
     <string name="cv_label">CV / Curriculum Vitae</string>
+    <!-- Penanda field CV wajib diunggah pada form Edit Profil mahasiswa -->
+    <string name="cv_required_hint">Wajib diunggah (PDF). Profil tidak bisa disimpan tanpa CV.</string>
     <string name="cv_upload">Upload CV (PDF)</string>
     <string name="cv_uploaded">CV sudah diunggah</string>
     <string name="cv_not_uploaded">Belum ada CV</string>

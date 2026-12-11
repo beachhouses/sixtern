@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -48,6 +49,13 @@ class StudentProfileEditViewModel(
         portfolioUrl: String,
         cvUrl: String = ""
     ) {
+        // CV wajib ada (file baru dipilih atau CV lama tersimpan). Profil
+        // mahasiswa tidak boleh disimpan tanpa CV.
+        val cleanCvUrl = cvUrl.trim()
+        if (cleanCvUrl.isEmpty()) {
+            _message.value = "CV wajib diunggah (PDF) sebelum profil disimpan"
+            return
+        }
         // Usia opsional, tetapi bila diisi harus angka dan maksimal 25 tahun.
         val cleanAge = age.trim()
         if (cleanAge.isNotEmpty()) {
@@ -77,7 +85,7 @@ class StudentProfileEditViewModel(
                     phone = phone.trim(),
                     skills = skills,
                     portfolioUrl = portfolioUrl.trim(),
-                    cvUrl = cvUrl.trim()
+                    cvUrl = cleanCvUrl
                 )
                 _message.value = "Profil berhasil disimpan"
             } catch (e: Exception) {
@@ -92,6 +100,16 @@ class StudentProfileEditViewModel(
     companion object {
         /** Batas usia maksimal yang boleh diisi pada profil mahasiswa. */
         const val MAX_AGE = 25
+
+        /**
+         * Gabungkan CV yang baru dipilih dengan CV yang sudah tersimpan:
+         * file baru selalu menang, selain itu CV lama dipertahankan.
+         * Hasil kosong berarti CV belum ada sehingga simpan ditolak di [save].
+         */
+        fun resolveCvUrl(selectedCvUrl: String?, savedCvUrl: String?): String {
+            val selected = selectedCvUrl?.trim().orEmpty()
+            return selected.ifBlank { savedCvUrl?.trim().orEmpty() }
+        }
     }
 }
 
@@ -111,6 +129,12 @@ class StudentProfileEditActivity : AppCompatActivity() {
         val name = getFileName(uri)
         binding.cvFileNameText.text = name
         binding.cvFileNameText.visibility = View.VISIBLE
+        // CV siap disimpan: status berubah hijau tanpa menunggu simpan.
+        binding.cvStatusText.text = getString(R.string.cv_uploaded)
+        binding.cvStatusText.setTextColor(
+            ContextCompat.getColor(this, R.color.sixtern_green_deep)
+        )
+        binding.cvStatusText.visibility = View.VISIBLE
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,13 +166,19 @@ class StudentProfileEditActivity : AppCompatActivity() {
             binding.phoneInput.setText(user.phone)
             binding.skillsInput.setText(user.skills.joinToString(", "))
             binding.portfolioInput.setText(user.portfolioUrl)
-            // Tampilkan status CV yang sudah ada
+            // Tampilkan status CV yang sudah ada: hijau bila sudah diunggah,
+            // merah bila belum (CV wajib sebelum profil bisa disimpan).
+            binding.cvStatusText.visibility = View.VISIBLE
             if (user.cvUrl.isNotBlank()) {
                 binding.cvStatusText.text = getString(R.string.cv_uploaded)
-                binding.cvStatusText.visibility = View.VISIBLE
+                binding.cvStatusText.setTextColor(
+                    ContextCompat.getColor(this, R.color.sixtern_green_deep)
+                )
             } else {
                 binding.cvStatusText.text = getString(R.string.cv_not_uploaded)
-                binding.cvStatusText.visibility = View.VISIBLE
+                binding.cvStatusText.setTextColor(
+                    ContextCompat.getColor(this, R.color.chip_rejected_text)
+                )
             }
         }
 
@@ -157,10 +187,13 @@ class StudentProfileEditActivity : AppCompatActivity() {
         }
 
         binding.saveButton.setOnClickListener {
-            // cvUrl: gunakan URI yang baru dipilih (sebagai string URI lokal),
-            // atau pertahankan cvUrl lama dari Firestore.
-            val existingCvUrl = viewModel.user.value?.cvUrl.orEmpty()
-            val cvUrl = selectedCvUri?.toString() ?: existingCvUrl
+            // cvUrl: file baru yang dipilih selalu menang; bila tidak memilih
+            // file, CV lama dari Firestore dipertahankan. CV wajib ada —
+            // validasi (tolak simpan bila kosong) ada di ViewModel.
+            val cvUrl = StudentProfileEditViewModel.resolveCvUrl(
+                selectedCvUri?.toString(),
+                viewModel.user.value?.cvUrl
+            )
             viewModel.save(
                 uid = uid,
                 bio = binding.bioInput.text?.toString().orEmpty(),
