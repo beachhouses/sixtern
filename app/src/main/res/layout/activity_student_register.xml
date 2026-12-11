@@ -136,14 +136,24 @@
                 android:layout_height="52dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_login_input"
+                android:digits="0123456789"
                 android:hint="@string/nim_hint"
                 android:importantForAutofill="no"
                 android:inputType="number"
+                android:maxLength="9"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:textColor="@color/login_text_primary"
                 android:textColorHint="@color/login_text_secondary"
                 android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/nim_format_hint"
+                android:textColor="@color/login_text_secondary"
+                android:textSize="11sp" />
 
             <TextView
                 android:layout_width="wrap_content"

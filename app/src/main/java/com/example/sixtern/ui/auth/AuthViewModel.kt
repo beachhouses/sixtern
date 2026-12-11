@@ -70,6 +70,11 @@ class AuthViewModel(
             _state.value = AuthUiState.Error("Nama dan NIM wajib diisi")
             return
         }
+        // NIM wajib tepat 9 digit angka (tidak boleh huruf/simbol).
+        if (!SixternUser.isValidNim(nim)) {
+            _state.value = AuthUiState.Error("NIM harus 9 digit angka")
+            return
+        }
         if (email.isBlank() || password.length < 6) {
             _state.value = AuthUiState.Error("Email wajib diisi dan kata sandi minimal 6 karakter")
             return
