@@ -29,9 +29,13 @@ class LogbookViewModel(
     private val _message = MutableLiveData<String?>(null)
     val message: LiveData<String?> = _message
 
-    /** True tepat setelah logbook BARU berhasil dibuat (bukan revisi). */
-    private val _created = MutableLiveData(false)
-    val created: LiveData<Boolean> = _created
+    /**
+     * Event satu kali: true tepat setelah logbook berhasil disimpan (logbook
+     * baru maupun hasil edit/perbaikan revisi). Form memakai sinyal ini untuk
+     * menutup diri dan langsung menampilkan layar daftar logbook.
+     */
+    private val _saved = MutableLiveData(false)
+    val saved: LiveData<Boolean> = _saved
 
     private var studentId: String = ""
     private var companyId: String = ""
@@ -110,7 +114,20 @@ class LogbookViewModel(
         }
     }
 
-    fun save(title: String, description: String, editingId: String?, attachmentUrl: String? = null) {
+    fun save(
+        title: String,
+        description: String,
+        editingId: String?,
+        attachmentUrl: String? = null,
+        /** Nama file lampiran baru (null = pertahankan nama lama). */
+        attachmentName: String? = null,
+        /**
+         * Status logbook yang sedang diubah (dikirim form). "revision" berarti
+         * memperbaiki logbook hasil review mentor; selain itu (pending) berarti
+         * mengubah logbook yang belum direview.
+         */
+        editingStatus: String? = null
+    ) {
         if (title.isBlank()) {
             _message.value = "Judul wajib diisi"
             return
@@ -140,17 +157,50 @@ class LogbookViewModel(
                 }
                 if (editingId.isNullOrBlank()) {
                     repository.addLogbook(
-                        studentId, companyId, title.trim(), description.trim(), attachmentUrl
+                        studentId, companyId, title.trim(), description.trim(),
+                        attachmentUrl, attachmentName
                     )
                     _message.value = "Logbook terkirim, menunggu review mentor"
-                    _created.value = true
                 } else {
-                    repository.updateLogbookRevision(
-                        editingId, title.trim(), description.trim(), attachmentUrl
-                    )
-                    _message.value = "Revisi terkirim, menunggu review mentor"
+                    // Baca data terbaru dulu: jangan sampai menimpa logbook yang
+                    // sudah direview mentor saat form masih terbuka.
+                    val current = try {
+                        repository.getLogbookById(editingId)
+                    } catch (e: Exception) {
+                        null
+                    }
+                    if (current == null) {
+                        _message.value = "Logbook tidak ditemukan"
+                        _saving.value = false
+                        return@launch
+                    }
+                    if (current.status == Logbook.STATUS_APPROVED) {
+                        _message.value = "Logbook sudah disetujui mentor, tidak bisa diubah"
+                        _saving.value = false
+                        return@launch
+                    }
+                    if (current.status == Logbook.STATUS_REVISION ||
+                        editingStatus == Logbook.STATUS_REVISION
+                    ) {
+                        // Perbaikan hasil review mentor: kembali ke antrian review.
+                        repository.updateLogbookRevision(
+                            editingId, title.trim(), description.trim(),
+                            attachmentUrl, attachmentName
+                        )
+                        _message.value = "Revisi terkirim, menunggu review mentor"
+                    } else {
+                        // Logbook belum direview: isi diperbarui, status tetap menunggu.
+                        repository.updateLogbook(
+                            editingId, title.trim(), description.trim(),
+                            attachmentUrl, attachmentName
+                        )
+                        _message.value = "Perubahan logbook tersimpan"
+                    }
                 }
-                _logbooks.value = repository.getLogbooks(studentId)
+                // Simpan berhasil (baru / ubah / perbaikan revisi): sinyal agar
+                // form menutup diri dan kembali ke layar daftar logbook.
+                _saved.value = true
+                reloadQuietly()
             } catch (e: Exception) {
                 _message.value = e.message ?: "Gagal menyimpan"
             } finally {
@@ -163,9 +213,39 @@ class LogbookViewModel(
         _message.value = null
     }
 
-    /** Konsumsi event pindah ke layar logbook setelah form selesai. */
-    fun consumeCreated() {
-        _created.value = false
+    /**
+     * Hapus logbook milik mahasiswa. Hanya dipanggil dari kartu berstatus
+     * pending (lihat `Logbook.canStudentModify`).
+     */
+    fun delete(logbookId: String) {
+        if (logbookId.isBlank() || studentId.isBlank()) return
+        viewModelScope.launch {
+            try {
+                repository.deleteLogbook(logbookId)
+                _message.value = "Logbook dihapus"
+                reloadQuietly()
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Gagal menghapus logbook"
+            }
+        }
+    }
+
+    /**
+     * Muat ulang daftar logbook tanpa mengubah pesan terakhir: kegagalan di
+     * sini bukan berarti simpan/hapus gagal (daftar juga diperbarui oleh
+     * listener realtime `observeLogbooksByStudent`).
+     */
+    private suspend fun reloadQuietly() {
+        try {
+            _logbooks.value = repository.getLogbooks(studentId)
+        } catch (e: Exception) {
+            // Diamkan: listener realtime tetap menyegarkan daftar.
+        }
+    }
+
+    /** Konsumsi event setelah form menutup diri menuju layar daftar logbook. */
+    fun consumeSaved() {
+        _saved.value = false
     }
 
     companion object {

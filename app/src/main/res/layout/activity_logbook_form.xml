@@ -30,6 +30,7 @@
 
         <!-- Judul halaman (gaya heading standar) -->
         <TextView
+            android:id="@+id/formTitleText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/logbook_form_title"
@@ -86,7 +87,8 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <!-- Toolbar format ala Word: baris 1 gaya huruf, baris 2 warna -->
+            <!-- Toolbar format: tebal, miring, garis bawah, daftar berbutir.
+                 Fitur warna teks & hapus format dihapus (11 Des 2026). -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -143,6 +145,7 @@
                     app:strokeColor="@color/login_input_stroke"
                     app:strokeWidth="1dp" />
 
+                <!-- Daftar berbutir: ikon list (bukan lagi teks "• ≡") -->
                 <Button
                     android:id="@+id/bulletButton"
                     style="?attr/materialButtonOutlinedStyle"
@@ -150,39 +153,18 @@
                     android:layout_height="40dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:contentDescription="@string/logbook_desc_list_format"
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
-                    android:text="• ≡"
-                    android:textAllCaps="false"
-                    android:textSize="15sp"
                     app:cornerRadius="8dp"
-                    app:strokeColor="@color/login_input_stroke"
-                    app:strokeWidth="1dp" />
-
-                <Button
-                    android:id="@+id/clearFormatButton"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:text="⌫"
-                    android:textAllCaps="false"
-                    android:textSize="15sp"
-                    app:cornerRadius="8dp"
+                    app:icon="@drawable/ic_format_list"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/login_button"
                     app:strokeColor="@color/login_input_stroke"
                     app:strokeWidth="1dp" />
             </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/colorRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
 
             <EditText
                 android:id="@+id/descInput"

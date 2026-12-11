@@ -120,6 +120,13 @@
     <string name="status_approved">Disetujui</string>
     <string name="status_revision">Perlu revisi</string>
     <string name="fix_revision">Perbaiki Revisi</string>
+    <!-- Aksi logbook yang belum direview mentor (status menunggu) -->
+    <string name="logbook_edit">Edit</string>
+    <string name="logbook_delete">Hapus</string>
+    <string name="logbook_delete_confirm_title">Hapus Logbook?</string>
+    <string name="logbook_delete_confirm_msg">Logbook \"%1$s\" akan dihapus permanen dan tidak bisa dikembalikan.</string>
+    <string name="logbook_edit_title">Ubah Logbook</string>
+    <string name="logbook_revision_title">Perbaiki Logbook</string>
     <!-- Kartu logbook mahasiswa: label & teks keterangan -->
     <string name="logbook_card_notes_label">Catatan mentor</string>
     <string name="logbook_card_attachment">Lampiran: %1$s</string>
@@ -526,8 +533,21 @@
     <string name="logbook_history_empty_note">Belum ada catatan mentor.</string>
     <string name="logbook_attachment_pick">Pilih Lampiran (PDF)</string>
     <string name="logbook_attachment_pick_any">Sematkan file (opsional)</string>
-    <string name="logbook_attachment_hint">Gambar atau PDF, boleh dikosongkan</string>
+    <string name="logbook_attachment_hint">Gambar atau PDF (maksimal 600 KB), boleh dikosongkan</string>
     <string name="logbook_attachment_name">Lampiran: %1$s</string>
+    <!-- Pratinjau lampiran logbook (mahasiswa & mentor) -->
+    <string name="logbook_attachment_view">Lihat Lampiran</string>
+    <string name="logbook_attachment_preview_title">Lampiran Logbook</string>
+    <string name="logbook_attachment_close">Tutup</string>
+    <string name="logbook_attachment_image">Lampiran gambar</string>
+    <string name="logbook_attachment_pdf">Lampiran PDF</string>
+    <string name="logbook_attachment_missing">Lampiran tidak ditemukan</string>
+    <string name="logbook_attachment_preview_error">Lampiran tidak bisa ditampilkan</string>
+    <string name="logbook_attachment_open_error">Tidak ada aplikasi untuk membuka lampiran ini</string>
+    <string name="logbook_attachment_legacy_error">Lampiran lama hanya tersimpan di perangkat pembuat logbook. Minta mahasiswa mengunggah ulang lampirannya.</string>
+    <string name="logbook_attachment_invalid_type">Lampiran harus berupa gambar atau PDF</string>
+    <string name="logbook_attachment_pdf_too_large">Ukuran PDF terlalu besar, maksimal 600 KB</string>
+    <string name="logbook_attachment_read_error">Gagal membaca lampiran, coba pilih file lain</string>
     <!-- ===================== Penilaian mentor per peserta ===================== -->
     <string name="mentor_eval_title">Penilaian Mentor</string>
     <string name="mentor_eval_score_label">Nilai Mentor (0 sampai 100)</string>
@@ -560,6 +580,8 @@
     <string name="prodi_competency_max">Maksimal %1$d kompetensi</string>
     <string name="prodi_competency_min">Minimal 1 baris kompetensi</string>
     <string name="logbook_desc_label">Deskripsi kegiatan magang</string>
+    <!-- Keterangan aksesibilitas tombol daftar berbutir di toolbar deskripsi -->
+    <string name="logbook_desc_list_format">Daftar berbutir</string>
     <string name="logbook_form_mentor_notes">Catatan Mentor (hanya baca)</string>
     <!-- Notifikasi mentor -->
     <string name="mentor_notif_logbook_title">Review Logbook</string>

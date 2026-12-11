@@ -23,7 +23,8 @@ class InternshipRepository(
         companyId: String,
         title: String,
         description: String,
-        attachmentUrl: String? = null
+        attachmentUrl: String? = null,
+        attachmentName: String? = null
     ): Logbook {
         val ref = firestore.collection(Logbook.COLLECTION).document()
         val logbook = Logbook(
@@ -34,7 +35,8 @@ class InternshipRepository(
             description = description,
             createdAt = Timestamp.now(),
             status = Logbook.STATUS_PENDING,
-            attachmentUrl = attachmentUrl
+            attachmentUrl = attachmentUrl,
+            attachmentName = attachmentName
         )
         ref.set(logbook).await()
         return logbook
@@ -55,7 +57,8 @@ class InternshipRepository(
         logbookId: String,
         title: String,
         description: String,
-        attachmentUrl: String? = null
+        attachmentUrl: String? = null,
+        attachmentName: String? = null
     ) {
         val updates = mutableMapOf<String, Any?>(
             "title" to title,
@@ -64,9 +67,48 @@ class InternshipRepository(
             // Reset penanda review: logbook masuk antrian review mentor lagi.
             "reviewedAt" to 0L
         )
-        if (attachmentUrl != null) updates["attachmentUrl"] = attachmentUrl
+        if (attachmentUrl != null) {
+            updates["attachmentUrl"] = attachmentUrl
+            updates["attachmentName"] = attachmentName
+        }
         firestore.collection(Logbook.COLLECTION).document(logbookId)
             .update(updates)
+            .await()
+    }
+
+    /**
+     * Mahasiswa mengubah isi logbook yang BELUM direview mentor (status
+     * pending). Status dan penanda review tidak disentuh — logbook tetap
+     * menunggu review mentor seperti semula.
+     */
+    suspend fun updateLogbook(
+        logbookId: String,
+        title: String,
+        description: String,
+        attachmentUrl: String? = null,
+        attachmentName: String? = null
+    ) {
+        val updates = mutableMapOf<String, Any?>(
+            "title" to title,
+            "description" to description
+        )
+        // Lampiran baru menimpa yang lama; null berarti lampiran lama dipertahankan.
+        if (attachmentUrl != null) {
+            updates["attachmentUrl"] = attachmentUrl
+            updates["attachmentName"] = attachmentName
+        }
+        firestore.collection(Logbook.COLLECTION).document(logbookId)
+            .update(updates)
+            .await()
+    }
+
+    /**
+     * Mahasiswa menghapus logbook yang belum direview mentor. Logbook yang
+     * sudah direview tidak ditawari aksi ini di UI (lihat Logbook.canStudentModify).
+     */
+    suspend fun deleteLogbook(logbookId: String) {
+        firestore.collection(Logbook.COLLECTION).document(logbookId)
+            .delete()
             .await()
     }
 

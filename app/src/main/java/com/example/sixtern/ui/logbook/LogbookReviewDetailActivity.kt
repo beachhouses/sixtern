@@ -15,6 +15,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityLogbookReviewDetailBinding
+import com.example.sixtern.util.LogbookAttachment
 import com.example.sixtern.util.setupPullToRefresh
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -170,11 +171,27 @@ class LogbookReviewDetailActivity : AppCompatActivity() {
         binding.logbookDescText.text =
             RichTextEditor.fromHtml(logbook.description.ifBlank { "-" })
 
-        if (!logbook.attachmentUrl.isNullOrBlank()) {
-            binding.attachmentText.visibility = View.VISIBLE
-            binding.attachmentText.text = getString(R.string.logbook_attachment_attached)
-        } else {
+        val attachment = logbook.attachmentUrl.orEmpty()
+        if (attachment.isBlank()) {
             binding.attachmentText.visibility = View.GONE
+            binding.attachmentViewButton.visibility = View.GONE
+        } else {
+            // Mentor bisa membuka lampiran mahasiswa (gambar/PDF) sebelum review.
+            val attachmentLabel = LogbookAttachment.displayName(
+                attachment,
+                logbook.attachmentName,
+                getString(R.string.logbook_attachment_image),
+                getString(R.string.logbook_attachment_pdf)
+            )
+            binding.attachmentText.visibility = View.VISIBLE
+            binding.attachmentText.text =
+                getString(R.string.logbook_card_attachment, attachmentLabel)
+            binding.attachmentViewButton.visibility = View.VISIBLE
+            binding.attachmentViewButton.setOnClickListener {
+                LogbookAttachmentPreview.show(
+                    this, attachment, logbook.attachmentName ?: attachmentLabel
+                )
+            }
         }
 
         // Pre-isi catatan lama bila mentor pernah memberi catatan.
