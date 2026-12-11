@@ -159,5 +159,50 @@
             app:strokeColor="@color/chip_rejected_text"
             app:strokeWidth="1dp" />
     </LinearLayout>
+
+    <!-- Aksi logbook yang BELUM direview mentor (status menunggu): ubah isi / hapus -->
+    <LinearLayout
+        android:id="@+id/pendingActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/editButton"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="@string/logbook_edit"
+            android:textAllCaps="false"
+            android:textColor="@color/login_button"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/login_button"
+            app:strokeWidth="1dp" />
+
+        <Button
+            android:id="@+id/deleteButton"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="@string/logbook_delete"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_rejected_text"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/chip_rejected_text"
+            app:strokeWidth="1dp" />
+    </LinearLayout>
 </LinearLayout>
 

@@ -322,10 +322,27 @@ data class Logbook(
     val createdAt: Timestamp? = null,
     val status: String = STATUS_PENDING,
     val mentorNotes: String? = null,
+    /**
+     * Lampiran logbook. Format baru: data URI Base64
+     * (`data:image/jpeg;base64,…` / `data:application/pdf;base64,…`) agar
+     * mentor di perangkat lain bisa membuka lampiran (tanpa Firebase Storage).
+     * Logbook lama bisa berisi URI `content://` lokal perangkat mahasiswa.
+     */
     val attachmentUrl: String? = null,
+    /** Nama file lampiran (opsional) untuk label di kartu & dialog pratinjau. */
+    val attachmentName: String? = null,
     /** Waktu mentor mereview (epoch millis); 0 = belum pernah / sudah direset saat revisi. */
     val reviewedAt: Long = 0
 ) {
+    /**
+     * True bila mahasiswa masih boleh mengubah atau menghapus logbook ini.
+     * Hanya logbook yang BELUM direview mentor (status pending) yang boleh
+     * diubah/dihapus; setelah mentor menyetujui atau meminta revisi, isi
+     * logbook menjadi bagian riwayat penilaian.
+     */
+    val canStudentModify: Boolean
+        get() = status == STATUS_PENDING
+
     companion object {
         const val COLLECTION = "logbooks"
         const val STATUS_PENDING = "pending"

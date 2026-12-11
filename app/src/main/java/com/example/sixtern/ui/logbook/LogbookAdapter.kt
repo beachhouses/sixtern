@@ -11,12 +11,19 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.example.sixtern.R
 import com.example.sixtern.data.model.Logbook
+import com.example.sixtern.util.LogbookAttachment
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 class LogbookAdapter(
     private val onFixClick: (Logbook) -> Unit,
-    private val onItemClick: (Logbook) -> Unit = {}
+    private val onItemClick: (Logbook) -> Unit = {},
+    /** Ubah isi logbook yang belum direview mentor. */
+    private val onEditClick: (Logbook) -> Unit = {},
+    /** Hapus logbook yang belum direview mentor. */
+    private val onDeleteClick: (Logbook) -> Unit = {},
+    /** Ketuk info lampiran -> pratinjau gambar/PDF. */
+    private val onAttachmentClick: (Logbook) -> Unit = {}
 ) : RecyclerView.Adapter<LogbookAdapter.ViewHolder>() {
 
     private val items = mutableListOf<Logbook>()
@@ -50,6 +57,10 @@ class LogbookAdapter(
         private val attachmentIcon: ImageView = view.findViewById(R.id.attachmentIcon)
         private val attachmentInfoText: TextView = view.findViewById(R.id.attachmentInfoText)
         private val fixButton: Button = view.findViewById(R.id.fixButton)
+        /** Baris aksi khusus logbook yang belum direview (Edit + Hapus). */
+        private val pendingActions: LinearLayout = view.findViewById(R.id.pendingActions)
+        private val editButton: Button = view.findViewById(R.id.editButton)
+        private val deleteButton: Button = view.findViewById(R.id.deleteButton)
         private val dayFormat = SimpleDateFormat("dd", Locale("id"))
         private val monthFormat = SimpleDateFormat("MMM", Locale("id"))
 
@@ -67,17 +78,27 @@ class LogbookAdapter(
             }
             // Deskripsi: potong 140 karakter agar kartu tetap ramping.
             descText.text = RichTextEditor.fromHtml(stripForCard(item.description))
-            // Info lampiran (nama file bila URI content, atau tandai ada).
-            if (item.attachmentUrl.isNullOrBlank()) {
+            // Info lampiran: nama file (baru) / label tipe / segmen URI (lama).
+            val attachment = item.attachmentUrl.orEmpty()
+            if (attachment.isBlank()) {
                 attachmentIcon.visibility = View.GONE
                 attachmentInfoText.visibility = View.GONE
             } else {
+                val label = LogbookAttachment.displayName(
+                    attachment,
+                    item.attachmentName,
+                    context.getString(R.string.logbook_attachment_image),
+                    context.getString(R.string.logbook_attachment_pdf)
+                )
                 attachmentIcon.visibility = View.VISIBLE
                 attachmentInfoText.visibility = View.VISIBLE
                 attachmentInfoText.text = context.getString(
-                    R.string.logbook_card_attachment,
-                    attachmentDisplayName(item.attachmentUrl)
+                    R.string.logbook_card_attachment, label
                 )
+                // Ketuk ikon/teks lampiran -> pratinjau gambar atau PDF.
+                val openPreview = View.OnClickListener { onAttachmentClick(item) }
+                attachmentIcon.setOnClickListener(openPreview)
+                attachmentInfoText.setOnClickListener(openPreview)
             }
             // Chip status: background + teks berwarna sesuai status.
             val (label, bgRes, textColor) = when (item.status) {
@@ -109,6 +130,14 @@ class LogbookAdapter(
             } else {
                 fixButton.visibility = View.GONE
             }
+            // Logbook yang belum direview mentor masih bisa diubah / dihapus.
+            if (item.canStudentModify) {
+                pendingActions.visibility = View.VISIBLE
+                editButton.setOnClickListener { onEditClick(item) }
+                deleteButton.setOnClickListener { onDeleteClick(item) }
+            } else {
+                pendingActions.visibility = View.GONE
+            }
             // Klik kartu (di luar tombol revisi) -> riwayat penilaian.
             // Klik tombol tetap ke tombolnya sendiri, tidak memicu klik kartu.
             itemView.setOnClickListener { onItemClick(item) }
@@ -127,16 +156,6 @@ class LogbookAdapter(
                 html
             }.replace(Regex("\\s+"), " ")
             return if (plain.length > 140) plain.take(137).trimEnd() + "..." else plain
-        }
-
-        /** Nama file lampiran untuk label: URI content -> segmen akhir; URL -> "terlampir". */
-        private fun attachmentDisplayName(url: String): String {
-            return try {
-                val uri = android.net.Uri.parse(url)
-                (uri.lastPathSegment ?: url).takeIf { it.isNotBlank() } ?: url
-            } catch (e: Exception) {
-                url
-            }
         }
     }
 }

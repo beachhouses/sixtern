@@ -15,6 +15,7 @@ import com.example.sixtern.R
 import com.example.sixtern.data.model.Logbook
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityLogbookHistoryBinding
+import com.example.sixtern.util.LogbookAttachment
 import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
 
@@ -196,12 +197,28 @@ class LogbookHistoryActivity : AppCompatActivity() {
                 java.text.SimpleDateFormat("EEEE, dd MMM yyyy", java.util.Locale("id")).format(date)
             } else "-"
             binding.historyDescText.text = RichTextEditor.fromHtml(logbook.description)
-            if (logbook.attachmentUrl.isNullOrBlank()) {
+            val attachment = logbook.attachmentUrl.orEmpty()
+            if (attachment.isBlank()) {
                 binding.historyAttachmentText.visibility = View.GONE
+                binding.attachmentViewButton.visibility = View.GONE
             } else {
+                // Nama file (baru) atau label tipe untuk lampiran lama.
+                val attachmentLabel = LogbookAttachment.displayName(
+                    attachment,
+                    logbook.attachmentName,
+                    getString(R.string.logbook_attachment_image),
+                    getString(R.string.logbook_attachment_pdf)
+                )
                 binding.historyAttachmentText.visibility = View.VISIBLE
                 binding.historyAttachmentText.text =
-                    getString(R.string.logbook_attachment_attached)
+                    getString(R.string.logbook_card_attachment, attachmentLabel)
+                // Mahasiswa bisa membuka lampiran (gambar/PDF) dari sini.
+                binding.attachmentViewButton.visibility = View.VISIBLE
+                binding.attachmentViewButton.setOnClickListener {
+                    LogbookAttachmentPreview.show(
+                        this, attachment, logbook.attachmentName ?: attachmentLabel
+                    )
+                }
             }
             adapter.submitList(buildHistorySteps(logbook, this))
             // Mentor: tombol ke halaman review logbook ini.

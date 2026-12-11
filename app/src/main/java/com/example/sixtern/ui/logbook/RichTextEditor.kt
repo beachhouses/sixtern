@@ -6,31 +6,18 @@ import android.text.Editable
 import android.text.Html
 import android.text.Spanned
 import android.text.style.BulletSpan
-import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.widget.EditText
 
 /**
- * Editor teks ala Word untuk kolom deskripsi logbook — tanpa library tambahan.
- * Tombol toolbar memformat teks TERPILIH secara langsung (Spannable), jadi
- * user langsung melihat hasil tebal/miring/warna di kolom input.
+ * Editor teks sederhana untuk kolom deskripsi logbook — tanpa library tambahan.
+ * Tombol toolbar memformat teks TERPILIH secara langsung (Spannable): tebal,
+ * miring, garis bawah, dan daftar berbutir. Fitur warna teks dan hapus format
+ * dihapus (11 Des 2026) agar toolbar ringkas.
  * Simpan sebagai HTML agar tampil di daftar & review mentor.
  */
 object RichTextEditor {
-
-    // ---------- Warna teks ----------
-    // Nilai ARGB mentah (tanpa Color.parseColor) agar object bisa dipakai
-    // di unit test JVM yang tidak punya framework Android.
-
-    val TEXT_COLORS = listOf(
-        "Hitam" to 0xFF000000.toInt(),
-        "Merah" to 0xFFC0392B.toInt(),
-        "Biru" to 0xFF1D4ED8.toInt(),
-        "Hijau" to 0xFF0E7A4D.toInt(),
-        "Ungu" to 0xFF00236F.toInt(),
-        "Abu-abu" to 0xFF6B7280.toInt()
-    )
 
     // ---------- Toggle format blok terpilih ----------
 
@@ -108,43 +95,6 @@ object RichTextEditor {
         val o = offset.coerceIn(0, length)
         val idx = indexOf('\n', o)
         return if (idx == -1) length else idx
-    }
-
-    // ---------- Warna teks ----------
-
-    /** Warnai teks terpilih; tanpa seleksi -> kembalikan hitam di posisi kursor. */
-    fun applyColor(input: EditText, color: Int) {
-        val text = input.text ?: return
-        val (s, e) = selection(input) ?: return
-        if (s >= e) {
-            text.getSpans(s, s, ForegroundColorSpan::class.java)
-                .forEach { text.removeSpan(it) }
-            return
-        }
-        text.getSpans(s, e, ForegroundColorSpan::class.java)
-            .filter { text.getSpanStart(it) < e && text.getSpanEnd(it) > s }
-            .forEach { text.removeSpan(it) }
-        text.setSpan(ForegroundColorSpan(color), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-    }
-
-    /** Bersihkan SEMUA format di teks terpilih (atau seluruh teks bila tanpa seleksi). */
-    fun clearFormatting(input: EditText) {
-        val text = input.text ?: return
-        val sel = selection(input) ?: return
-        var from = sel.first.coerceIn(0, text.length)
-        var to = sel.second.coerceIn(0, text.length)
-        if (from >= to) {
-            from = 0
-            to = text.length
-        }
-        listOf(
-            StyleSpan::class.java,
-            UnderlineSpan::class.java,
-            ForegroundColorSpan::class.java,
-            BulletSpan::class.java
-        ).forEach { cls ->
-            text.getSpans(from, to, cls).forEach { text.removeSpan(it) }
-        }
     }
 
     // ---------- HTML <-> Spannable ----------

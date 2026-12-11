@@ -8,9 +8,11 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.sixtern.R
+import com.example.sixtern.data.model.Logbook
 import com.example.sixtern.databinding.ActivityLogbookBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.home.StudentNav
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 
 class LogbookActivity : AppCompatActivity() {
@@ -28,22 +30,22 @@ class LogbookActivity : AppCompatActivity() {
         studentId = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         companyId = intent.getStringExtra(EXTRA_COMPANY_ID).orEmpty()
         adapter = LogbookAdapter(
-            onFixClick = { logbook ->
-                val intent = Intent(this, LogbookFormActivity::class.java)
-                intent.putExtra(LoginActivity.EXTRA_USER_ID, studentId)
-                intent.putExtra(EXTRA_COMPANY_ID, viewModel.currentCompanyId())
-                intent.putExtra(LogbookFormActivity.EXTRA_ID, logbook.id)
-                intent.putExtra(LogbookFormActivity.EXTRA_TITLE, logbook.title)
-                intent.putExtra(LogbookFormActivity.EXTRA_DESC, logbook.description)
-                // Catatan mentor terakhir ikut dibawa agar form menampilkannya (read-only).
-                intent.putExtra(LogbookFormActivity.EXTRA_NOTES, logbook.mentorNotes.orEmpty())
-                startActivity(intent)
-            },
+            // Revisi: form diisi data lama + catatan mentor (baca saja).
+            onFixClick = { logbook -> openForm(logbook, Logbook.STATUS_REVISION) },
             onItemClick = { logbook ->
                 // Klik kartu -> riwayat penilaian logbook ini.
                 val intent = Intent(this, LogbookHistoryActivity::class.java)
                 intent.putExtra(LogbookHistoryActivity.EXTRA_LOGBOOK_ID, logbook.id)
                 startActivity(intent)
+            },
+            // Belum direview mentor: isi boleh diubah lalu dihapus.
+            onEditClick = { logbook -> openForm(logbook, Logbook.STATUS_PENDING) },
+            onDeleteClick = { logbook -> confirmDelete(logbook) },
+            // Ketuk info lampiran di kartu -> pratinjau gambar/PDF.
+            onAttachmentClick = { logbook ->
+                LogbookAttachmentPreview.show(
+                    this, logbook.attachmentUrl.orEmpty(), logbook.attachmentName
+                )
             }
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
@@ -58,6 +60,9 @@ class LogbookActivity : AppCompatActivity() {
             val intent = Intent(this, LogbookFormActivity::class.java)
             intent.putExtra(LoginActivity.EXTRA_USER_ID, studentId)
             intent.putExtra(EXTRA_COMPANY_ID, viewModel.currentCompanyId())
+            // Penanda: form dibuka dari daftar logbook. Setelah simpan berhasil
+            // form cukup ditutup dan pengguna kembali ke daftar ini.
+            intent.putExtra(LogbookFormActivity.EXTRA_FROM_LOGBOOK_LIST, true)
             startActivity(intent)
         }
         binding.swipeRefresh.setOnRefreshListener { viewModel.refresh() }
@@ -118,6 +123,41 @@ class LogbookActivity : AppCompatActivity() {
         tabs.getTabAt(0)?.text = "Semua"
         tabs.getTabAt(1)?.text = "Disetujui (" + viewModel.countApproved() + ")"
         tabs.getTabAt(2)?.text = "Revisi (" + viewModel.countRevision() + ")"
+    }
+
+    /**
+     * Buka form logbook dengan data lama terisi.
+     * `status` menentukan mode form: [Logbook.STATUS_REVISION] = perbaiki hasil
+     * review mentor, [Logbook.STATUS_PENDING] = ubah logbook yang belum direview.
+     */
+    private fun openForm(logbook: Logbook, status: String) {
+        val intent = Intent(this, LogbookFormActivity::class.java)
+        intent.putExtra(LoginActivity.EXTRA_USER_ID, studentId)
+        intent.putExtra(EXTRA_COMPANY_ID, viewModel.currentCompanyId())
+        intent.putExtra(LogbookFormActivity.EXTRA_ID, logbook.id)
+        intent.putExtra(LogbookFormActivity.EXTRA_TITLE, logbook.title)
+        intent.putExtra(LogbookFormActivity.EXTRA_DESC, logbook.description)
+        intent.putExtra(LogbookFormActivity.EXTRA_STATUS, status)
+        // Form dibuka dari daftar: setelah simpan berhasil cukup ditutup
+        // supaya kembali ke daftar logbook ini.
+        intent.putExtra(LogbookFormActivity.EXTRA_FROM_LOGBOOK_LIST, true)
+        // Catatan mentor terakhir ikut dibawa agar form menampilkannya (read-only).
+        intent.putExtra(LogbookFormActivity.EXTRA_NOTES, logbook.mentorNotes.orEmpty())
+        startActivity(intent)
+    }
+
+    /** Konfirmasi sebelum logbook yang belum direview mentor dihapus permanen. */
+    private fun confirmDelete(logbook: Logbook) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.logbook_delete_confirm_title))
+            .setMessage(
+                getString(R.string.logbook_delete_confirm_msg, logbook.title.ifBlank { "-" })
+            )
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.logbook_delete)) { _, _ ->
+                viewModel.delete(logbook.id)
+            }
+            .show()
     }
 
     companion object {
