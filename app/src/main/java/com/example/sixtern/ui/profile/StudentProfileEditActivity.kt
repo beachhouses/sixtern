@@ -47,6 +47,7 @@ class StudentProfileEditViewModel(
         phone: String,
         skillsRaw: String,
         portfolioUrl: String,
+        linkedinUrl: String = "",
         cvUrl: String = ""
     ) {
         // CV wajib ada (file baru dipilih atau CV lama tersimpan). Profil
@@ -85,6 +86,7 @@ class StudentProfileEditViewModel(
                     phone = phone.trim(),
                     skills = skills,
                     portfolioUrl = portfolioUrl.trim(),
+                    linkedinUrl = linkedinUrl.trim(),
                     cvUrl = cleanCvUrl
                 )
                 _message.value = "Profil berhasil disimpan"
@@ -166,6 +168,7 @@ class StudentProfileEditActivity : AppCompatActivity() {
             binding.phoneInput.setText(user.phone)
             binding.skillsInput.setText(user.skills.joinToString(", "))
             binding.portfolioInput.setText(user.portfolioUrl)
+            binding.linkedinInput.setText(user.linkedinUrl)
             // Tampilkan status CV yang sudah ada: hijau bila sudah diunggah,
             // merah bila belum (CV wajib sebelum profil bisa disimpan).
             binding.cvStatusText.visibility = View.VISIBLE
@@ -201,6 +204,7 @@ class StudentProfileEditActivity : AppCompatActivity() {
                 phone = binding.phoneInput.text?.toString().orEmpty(),
                 skillsRaw = binding.skillsInput.text?.toString().orEmpty(),
                 portfolioUrl = binding.portfolioInput.text?.toString().orEmpty(),
+                linkedinUrl = binding.linkedinInput.text?.toString().orEmpty(),
                 cvUrl = cvUrl
             )
         }

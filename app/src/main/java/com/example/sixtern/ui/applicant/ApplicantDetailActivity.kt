@@ -328,6 +328,12 @@ class ApplicantDetailActivity : AppCompatActivity() {
             if (hasPortfolio) user.portfolioUrl else getString(R.string.applicant_portfolio_empty)
         binding.portfolioText.alpha = if (hasPortfolio) 1f else 0.5f
 
+        // LinkedIn (link terpisah dari portfolio, opsional)
+        val hasLinkedin = user.linkedinUrl.isNotBlank()
+        binding.linkedinText.text =
+            if (hasLinkedin) user.linkedinUrl else getString(R.string.applicant_linkedin_empty)
+        binding.linkedinText.alpha = if (hasLinkedin) 1f else 0.5f
+
         // CV
         val hasCv = user.cvUrl.isNotBlank()
         binding.viewCvButton.isEnabled = hasCv

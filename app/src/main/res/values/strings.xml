@@ -257,7 +257,7 @@
     <string name="applicant_section_contact">Informasi Kontak</string>
     <string name="applicant_section_bio">Tentang Saya</string>
     <string name="applicant_section_skills">Keahlian</string>
-    <string name="applicant_section_portfolio">Portfolio / CV</string>
+    <string name="applicant_section_portfolio">Portfolio</string>
     <string name="applicant_label_email">Email</string>
     <string name="applicant_label_phone">Nomor HP</string>
     <string name="applicant_label_age">Usia</string>
@@ -265,7 +265,10 @@
     <string name="applicant_hint_age">Usia (tahun)</string>
     <string name="applicant_hint_bio">Ceritakan dirimu, latar belakang, dan motivasimu magang di sini…</string>
     <string name="applicant_hint_skills">Contoh: Kotlin, Java, Figma, SQL (pisahkan koma)</string>
-    <string name="applicant_hint_portfolio">Link GitHub, LinkedIn, atau CV (opsional)</string>
+    <string name="applicant_hint_portfolio">Link GitHub atau portofolio (opsional)</string>
+    <string name="linkedin_hint">Link LinkedIn (opsional), mis. linkedin.com/in/nama</string>
+    <string name="applicant_linkedin_label">LinkedIn</string>
+    <string name="applicant_linkedin_empty">Belum ada link LinkedIn.</string>
     <string name="applicant_bio_hint_desc">Perkenalan singkat dirimu kepada mentor.</string>
     <string name="applicant_skills_hint_desc">Pisahkan tiap keahlian dengan koma.</string>
     <string name="applicant_bio_empty">Belum ada bio.</string>
@@ -303,6 +306,7 @@
     <string name="profile_label_bio">Bio</string>
     <string name="profile_label_skills">Keahlian</string>
     <string name="profile_label_portfolio">Portofolio</string>
+    <string name="profile_label_linkedin">LinkedIn</string>
     <string name="profile_label_cv">CV</string>
     <string name="profile_label_company">Perusahaan</string>
     <string name="profile_label_period">Periode Magang</string>
