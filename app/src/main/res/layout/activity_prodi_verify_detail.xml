@@ -112,7 +112,7 @@
                             android:paddingTop="6dp"
                             android:paddingEnd="14dp"
                             android:paddingBottom="6dp"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/chip_pending_text"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>

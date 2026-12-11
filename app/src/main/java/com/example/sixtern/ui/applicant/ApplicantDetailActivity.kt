@@ -19,6 +19,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityApplicantDetailBinding
+import com.example.sixtern.util.StatusBadge
 import com.example.sixtern.util.setupPullToRefresh
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -360,12 +361,17 @@ class ApplicantDetailActivity : AppCompatActivity() {
             else -> getString(R.string.applicant_status_pending)
         }
         binding.statusChip.text = statusLabel
-        binding.statusChip.setChipBackgroundColorResource(
-            when (status) {
-                SixternUser.STATUS_ACCEPTED -> R.color.chip_accepted_bg
-                SixternUser.STATUS_REJECTED -> R.color.chip_rejected_bg
-                else -> R.color.chip_pending_bg
-            }
+        val statusBgRes = when (status) {
+            SixternUser.STATUS_ACCEPTED -> R.color.chip_accepted_bg
+            SixternUser.STATUS_REJECTED -> R.color.chip_rejected_bg
+            else -> R.color.chip_pending_bg
+        }
+        binding.statusChip.setChipBackgroundColorResource(statusBgRes)
+        // Kontras: latar biru muda (pending) -> teks navy, latar gelap -> putih.
+        binding.statusChip.setTextColor(
+            androidx.core.content.ContextCompat.getColor(
+                this, StatusBadge.textColorRes(statusBgRes)
+            )
         )
 
         // Alasan penolakan

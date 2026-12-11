@@ -5,8 +5,10 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.example.sixtern.R
 import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.databinding.ItemApplicantBinding
+import com.example.sixtern.util.StatusBadge
 
 /**
  * Daftar mahasiswa pengaju magang di beranda mentor.
@@ -40,13 +42,20 @@ class ApplicantAdapter(
             val email = user.email.takeIf { it.isNotBlank() }.orEmpty()
             binding.applicantDetail.text =
                 if (email.isBlank()) nim else "$nim • $email"
-            // Chip status pengajuan
-            val statusText = when (user.internshipStatus) {
-                SixternUser.STATUS_ACCEPTED -> "Diterima"
-                SixternUser.STATUS_REJECTED -> "Ditolak"
-                else -> "Menunggu"
+            // Chip status pengajuan: latar + teks selalu kontras (pending biru
+            // muda memakai teks navy, diterima/ditolak memakai teks putih).
+            val (statusTextRes, statusBgRes) = when (user.internshipStatus) {
+                SixternUser.STATUS_ACCEPTED ->
+                    R.string.applicant_status_accepted to R.color.chip_accepted_bg
+                SixternUser.STATUS_REJECTED ->
+                    R.string.applicant_status_rejected to R.color.chip_rejected_bg
+                else ->
+                    R.string.applicant_status_pending to R.color.chip_pending_bg
             }
-            binding.applicantStatus.text = statusText
+            binding.applicantStatus.setText(statusTextRes)
+            StatusBadge.apply(
+                binding.root.context, binding.applicantStatus, statusBgRes
+            )
             itemView.setOnClickListener { onItemClick(user) }
         }
     }

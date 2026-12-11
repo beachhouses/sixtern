@@ -29,6 +29,7 @@ import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.databinding.ActivityProdiVerifyDetailBinding
 import com.example.sixtern.ui.auth.LoginActivity
 import com.example.sixtern.ui.profile.MentorProfileViewModel
+import com.example.sixtern.util.StatusBadge
 import com.example.sixtern.util.reverseGeocode
 import com.example.sixtern.util.setupPullToRefresh
 import kotlinx.coroutines.launch
@@ -387,11 +388,11 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
         binding.titleName.text = s.title.ifBlank { "-" }
         binding.subtitleText.text = s.subtitle.ifBlank { "-" }
         binding.statusBadge.text = s.statusLabel.ifBlank { "-" }
-        binding.statusBadge.background.setTint(
-            ContextCompat.getColor(
-                this,
-                if (s.statusPending) R.color.chip_pending_bg else R.color.chip_accepted_bg
-            )
+        // Warna teks badge mengikuti latar (pending biru muda -> teks navy).
+        StatusBadge.apply(
+            this,
+            binding.statusBadge,
+            if (s.statusPending) R.color.chip_pending_bg else R.color.chip_accepted_bg
         )
         val showLogo = s.mode == MODE_MENTOR && s.company != null
         binding.headerLogo.visibility = if (showLogo) View.VISIBLE else View.GONE

@@ -74,6 +74,8 @@ object MentorNav {
             badge.isVisible = true
             badge.number = count
             badge.backgroundColor = 0xFF00236F.toInt() // navy SixTern
+            // Angka badge selalu putih agar kontras di atas latar navy.
+            badge.setBadgeTextColor(android.graphics.Color.WHITE)
         } else {
             bar.removeBadge(itemId)
         }
