@@ -407,7 +407,7 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
 
-                    <androidx.recyclerview.widget.RecyclerView
+                    <com.example.sixtern.util.ExpandableRecyclerView
                         android:id="@+id/logbookRecycler"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

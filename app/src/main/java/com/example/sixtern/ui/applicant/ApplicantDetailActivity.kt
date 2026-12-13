@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -201,8 +202,7 @@ class ApplicantDetailActivity : AppCompatActivity() {
             )
             startActivity(intent)
         }
-        binding.logbookRecycler.layoutManager =
-            androidx.recyclerview.widget.LinearLayoutManager(this)
+        binding.logbookRecycler.layoutManager = LinearLayoutManager(this)
         binding.logbookRecycler.adapter = logbookAdapter
 
         // Form penilaian mentor: grade realtime + baris dinamis + simpan.

@@ -165,7 +165,7 @@
                         android:textColor="@color/login_text_secondary"
                         android:textSize="13sp" />
 
-                    <androidx.recyclerview.widget.RecyclerView
+                    <com.example.sixtern.util.ExpandableRecyclerView
                         android:id="@+id/logbookNotifRecycler"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
