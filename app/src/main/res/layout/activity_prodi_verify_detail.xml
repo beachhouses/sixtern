@@ -365,6 +365,23 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <!-- Aksi kerja sama (khusus detail mentor + perusahaan):
+                         hentikan / aktifkan kembali agar perusahaan tampil
+                         atau tidak tampil di beranda mahasiswa. -->
+                    <Button
+                        android:id="@+id/partnershipButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_button_outline_red"
+                        android:backgroundTint="@null"
+                        android:text="@string/prodi_partnership_remove"
+                        android:textAllCaps="false"
+                        android:textColor="@color/chip_rejected_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"

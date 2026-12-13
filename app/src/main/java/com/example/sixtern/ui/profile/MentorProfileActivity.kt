@@ -334,6 +334,8 @@ class MentorProfileActivity : AppCompatActivity() {
             R.string.profile_label_company_status,
             when {
                 company == null -> getString(R.string.mentor_home_company_none)
+                !company.partnershipActive ->
+                    getString(R.string.profile_company_partnership_ended)
                 company.verified -> getString(R.string.profile_status_verified)
                 else -> getString(R.string.profile_status_pending)
             }

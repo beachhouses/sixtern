@@ -137,7 +137,10 @@ class AuthRepository(
             "location" to saved.location,
             "radiusMeters" to saved.radiusMeters,
             // Perusahaan baru belum terverifikasi; yang lama mempertahankan statusnya.
-            "verified" to if (company.id.isBlank()) false else saved.verified
+            "verified" to if (company.id.isBlank()) false else saved.verified,
+            // Kerja sama baru selalu aktif; menyimpan ulang mempertahankan nilai lama
+            // agar perusahaan yang sudah dihentikan prodi tidak muncul lagi.
+            "partnershipActive" to saved.partnershipActive
         )
         ref.set(payload).await()
         return saved
@@ -302,14 +305,15 @@ class AuthRepository(
 
     /**
      * Daftar semua perusahaan.
-     * @param verifiedOnly true = hanya perusahaan yang sudah disetujui prodi
-     * (dipakai daftar pilihan mahasiswa; perusahaan baru mentor selalu
-     * menunggu verifikasi dan tidak boleh dipilih mahasiswa).
+     *
+     * Catatan (13 Des 2026): filter `verifiedOnly` DIHAPUS. Beranda mahasiswa
+     * kini menampilkan SEMUA perusahaan yang kerja samanya masih aktif
+     * (`partnershipActive`), termasuk yang belum diverifikasi prodi. Yang
+     * belum terverifikasi tetap tampil dengan penanda dan belum bisa diajukan.
+     * Perusahaan yang kerja samanya dihentikan prodi tetap dikembalikan di
+     * sini agar layar prodi bisa menampilkannya lagi untuk diaktifkan ulang.
      */
-    suspend fun getCompanies(
-        forceServer: Boolean = false,
-        verifiedOnly: Boolean = false
-    ): List<Company> {
+    suspend fun getCompanies(forceServer: Boolean = false): List<Company> {
         val query = firestore.collection(Company.COLLECTION)
         val snapshot = if (forceServer) {
             // Muat Ulang di beranda: paksa baca dari server agar dokumen
@@ -320,7 +324,6 @@ class AuthRepository(
             query.get().await()
         }
         return snapshot.documents.mapNotNull { normalizeCompany(it.id, it.data) }
-            .filter { !verifiedOnly || it.verified }
     }
 
     /**
@@ -386,10 +389,42 @@ class AuthRepository(
         awaitClose { registration.remove() }
     }
 
-    /** Verifikasi / batalkan verifikasi perusahaan oleh prodi. */
+    /**
+     * Verifikasi / batalkan verifikasi perusahaan oleh prodi.
+     * Saat diverifikasi, kerja sama ikut diaktifkan kembali agar perusahaan
+     * yang pernah dihentikan tidak tertahan tersembunyi (verifikasi = siap
+     * tampil di beranda mahasiswa). Pembatalan verifikasi tidak mengubah
+     * status kerja sama.
+     */
     suspend fun updateCompanyVerified(companyId: String, verified: Boolean) {
+        val payload = mutableMapOf<String, Any>("verified" to verified)
+        if (verified) payload["partnershipActive"] = true
         firestore.collection(Company.COLLECTION).document(companyId)
-            .update(mapOf("verified" to verified)).await()
+            .update(payload).await()
+    }
+
+    /**
+     * Hentikan / aktifkan kembali kerja sama prodi dengan perusahaan.
+     * Saat dihentikan, perusahaan tidak tampil di beranda mahasiswa dan
+     * pengajuan baru ditutup; data peserta yang sudah berjalan tidak diubah.
+     *
+     * Pengajuan yang belum diterima ikut dilepas (companyId & periode dihapus,
+     * status kembali pending) agar mahasiswa tidak terkunci di perusahaan yang
+     * sudah tidak tampil di beranda. Peserta yang sudah `accepted` dibiarkan
+     * agar magangnya tetap berjalan.
+     */
+    suspend fun updateCompanyPartnership(companyId: String, active: Boolean) {
+        firestore.collection(Company.COLLECTION).document(companyId)
+            .update(mapOf("partnershipActive" to active)).await()
+        if (active) return
+        try {
+            val applicants = getStudentsByCompany(companyId)
+            applicants
+                .filter { it.internshipStatus != SixternUser.STATUS_ACCEPTED }
+                .forEach { removeStudentFromCompany(it.uid) }
+        } catch (e: Exception) {
+            // Gagal melepas pengaju tidak boleh menggagalkan penghentian kerja sama.
+        }
     }
 
     /** Identitas kampus (nama, prodi, logo) — dokumen tunggal campus/info. */
@@ -425,7 +460,10 @@ class AuthRepository(
         }
         val firstActive = DAY_ORDER.firstOrNull { workSchedule[it]?.isActive == true }
         return Company(
-            id = (data["id"] as? String).orEmpty().ifBlank { id },
+            // Selalu pakai document id: field "id" lama bisa saja tidak sinkron
+            // (mis. dokumen digandakan manual). Verifikasi prodi menulis ke
+            // companies/{document id}, jadi id inilah yang harus dipakai.
+            id = id,
             mentorId = str("mentorId"),
             name = str("name"),
             description = str("description"),
@@ -443,7 +481,9 @@ class AuthRepository(
             workSchedule = workSchedule,
             location = data["location"] as? com.google.firebase.firestore.GeoPoint,
             radiusMeters = num("radiusMeters", 100.0).toDouble(),
-            verified = data["verified"] as? Boolean ?: true
+            verified = data["verified"] as? Boolean ?: true,
+            // Dokumen lama (tanpa field ini) dianggap kerja sama masih aktif.
+            partnershipActive = data["partnershipActive"] as? Boolean ?: true
         )
     }
 

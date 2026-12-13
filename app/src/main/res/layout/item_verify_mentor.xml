@@ -121,4 +121,31 @@
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <!-- Aksi kerja sama: prodi bisa menghentikan / mengaktifkan kembali
+         perusahaan agar tampil atau tidak tampil di beranda mahasiswa. -->
+    <LinearLayout
+        android:id="@+id/partnershipActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/partnershipButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_button_outline_red"
+            android:backgroundTint="@null"
+            android:minWidth="0dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="@string/prodi_partnership_remove"
+            android:textAllCaps="false"
+            android:textColor="@color/chip_rejected_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

@@ -80,7 +80,7 @@ class ProdiHomeViewModel(
             studentsPending = students.count { it.accountStatus == SixternUser.ACCOUNT_PENDING },
             mentorsActive = mentors.count { it.accountStatus == SixternUser.ACCOUNT_VERIFIED },
             mentorsPending = mentors.count { it.accountStatus == SixternUser.ACCOUNT_PENDING },
-            companiesActive = companies.count { it.verified },
+            companiesActive = companies.count { it.verified && it.partnershipActive },
             companiesPending = companies.count { !it.verified }
         )
     }
