@@ -144,7 +144,7 @@
                         android:textSize="14sp"
                         android:visibility="visible" />
 
-                    <androidx.recyclerview.widget.RecyclerView
+                    <com.example.sixtern.util.ExpandableRecyclerView
                         android:id="@+id/notificationRecycler"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -193,7 +193,7 @@
                         android:textColor="@color/login_text_secondary"
                         android:textSize="14sp" />
 
-                    <androidx.recyclerview.widget.RecyclerView
+                    <com.example.sixtern.util.ExpandableRecyclerView
                         android:id="@+id/logbookRecycler"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

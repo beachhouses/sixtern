@@ -109,7 +109,7 @@
                         android:textColor="@color/sixtern_green_deep"
                         android:textSize="13sp"
                         android:textStyle="bold" />
-                    <androidx.recyclerview.widget.RecyclerView
+                    <com.example.sixtern.util.ExpandableRecyclerView
                         android:id="@+id/historyRecycler"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

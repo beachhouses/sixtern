@@ -174,7 +174,7 @@
                 </LinearLayout>
 
                 <!-- Daftar absensi -->
-                <androidx.recyclerview.widget.RecyclerView
+                <com.example.sixtern.util.ExpandableRecyclerView
                     android:id="@+id/attendanceRecycler"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
