@@ -204,14 +204,25 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Tautan kembali ke login: harus bisa diketuk (bukan teks pasif). -->
         <TextView
             android:id="@+id/loginPrompt"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
             android:text="@string/has_account_login"
-            android:textColor="@color/login_text_secondary"
+            android:textColor="@color/sixtern_purple"
             android:textSize="13sp"
+            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/accountCard" />
