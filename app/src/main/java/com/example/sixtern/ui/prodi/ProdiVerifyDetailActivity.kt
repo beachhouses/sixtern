@@ -575,8 +575,9 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
 
     /** Tombol aksi bawah: label & visibilitas menyesuaikan mode + status. */
     private fun renderActions(s: VerifyDetailState) {
-        // Tombol kerja sama hanya relevan pada detail mentor + perusahaan.
-        if (s.mode != MODE_MENTOR || s.company == null) {
+        // Tombol kerja sama hanya untuk detail mentor + perusahaan yang SUDAH
+        // diverifikasi prodi (perusahaan pending belum punya kerja sama berjalan).
+        if (s.mode != MODE_MENTOR || s.company == null || !s.company.canManagePartnership) {
             binding.partnershipButton.visibility = View.GONE
         } else {
             val active = s.company.partnershipActive
@@ -693,6 +694,8 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
     private fun onPartnershipToggle() {
         val s = viewModel.state.value ?: return
         val company = s.company ?: return
+        // Perusahaan yang belum diverifikasi prodi belum punya fitur ini.
+        if (!company.canManagePartnership) return
         val active = company.partnershipActive
         val name = company.name.ifBlank { s.title }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)

@@ -305,6 +305,13 @@ data class Company(
      */
     val partnershipActive: Boolean = true
 ) {
+    /**
+     * Tombol "Hentikan Kerja Sama" hanya tersedia untuk perusahaan yang SUDAH
+     * diverifikasi prodi. Perusahaan yang belum diverifikasi belum punya kerja
+     * sama berjalan, jadi tidak boleh dihentikan.
+     */
+    val canManagePartnership: Boolean get() = verified
+
     companion object {
         const val COLLECTION = "companies"
 

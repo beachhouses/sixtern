@@ -29,6 +29,14 @@ class CompanyPartnershipTest {
     }
 
     @Test
+    fun partnershipControl_onlyForVerifiedCompanies() {
+        // Perusahaan yang sudah diverifikasi prodi boleh dihentikan kerja samanya.
+        assertTrue(Company(verified = true).canManagePartnership)
+        // Perusahaan yang belum diverifikasi tidak punya fitur hentikan kerja sama.
+        assertFalse(Company(verified = false).canManagePartnership)
+    }
+
+    @Test
     fun studentList_showsOnlyVerifiedAndActivePartnership() {
         val companies = listOf(
             Company(id = "a", name = "Beta", verified = true, partnershipActive = true),
