@@ -176,7 +176,7 @@ class VerifyMentorAdapter(
             binding.mentorDetail.text = listOfNotNull(
                 "Akun: $accountLabel",
                 "Perusahaan: $companyLabel",
-                if (company == null) null else context.getString(
+                if (company == null || !company.canManagePartnership) null else context.getString(
                     if (company.partnershipActive) R.string.prodi_partnership_active
                     else R.string.prodi_partnership_inactive
                 )
@@ -222,8 +222,10 @@ class VerifyMentorAdapter(
             binding.rejectButton.setOnClickListener { onReject(item) }
             binding.root.setOnClickListener { onItemClick(item) }
 
-            // Aksi kerja sama hanya untuk baris yang punya perusahaan.
-            if (company == null) {
+            // Aksi kerja sama hanya untuk perusahaan yang SUDAH diverifikasi
+            // prodi; perusahaan yang masih menunggu verifikasi belum punya
+            // kerja sama berjalan sehingga tidak bisa dihentikan.
+            if (company == null || !company.canManagePartnership) {
                 binding.partnershipActions.visibility = View.GONE
             } else {
                 binding.partnershipActions.visibility = View.VISIBLE
