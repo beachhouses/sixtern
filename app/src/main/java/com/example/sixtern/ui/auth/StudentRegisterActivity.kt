@@ -30,6 +30,10 @@ class StudentRegisterActivity : AppCompatActivity() {
             )
         }
 
+        // Tautan "Sudah punya akun? Masuk" harus benar-benar membuka halaman
+        // login (sebelumnya teks pasif sehingga tidak merespons ketukan).
+        binding.loginPrompt.setOnClickListener { openLogin() }
+
         viewModel.state.observe(this) { state ->
             when (state) {
                 is AuthUiState.Idle -> showLoading(false)
@@ -55,5 +59,18 @@ class StudentRegisterActivity : AppCompatActivity() {
     private fun showLoading(loading: Boolean) {
         binding.loadingBar.visibility = if (loading) View.VISIBLE else View.GONE
         binding.registerButton.isEnabled = !loading
+    }
+
+    /**
+     * Kembali ke halaman login. Memakai CLEAR_TOP + SINGLE_TOP agar instance
+     * LoginActivity yang sudah ada di stack dipakai ulang (tidak menumpuk),
+     * dan tetap aman bila layar daftar dibuka tanpa login di bawahnya.
+     */
+    private fun openLogin() {
+        startActivity(
+            Intent(this, LoginActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        finish()
     }
 }
