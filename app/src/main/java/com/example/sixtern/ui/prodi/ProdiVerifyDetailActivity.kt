@@ -270,13 +270,54 @@ class ProdiVerifyDetailViewModel(
 
     fun acceptMentor(uid: String, companyId: String) {
         viewModelScope.launch {
+            var error: Exception? = null
+            // Lewati update akun bila dokumen mentor tidak ada (perusahaan yatim)
+            // agar verifikasi perusahaan tidak ikut gagal.
+            val mentorExists = if (uid.isNotBlank()) {
+                try { repository.getUser(uid) != null } catch (e: Exception) { false }
+            } else false
+            if (mentorExists) {
+                try {
+                    repository.updateAccountStatus(uid, SixternUser.ACCOUNT_VERIFIED)
+                } catch (e: Exception) {
+                    error = e
+                }
+            }
+            // Verifikasi perusahaan tetap dijalankan meski akun mentor gagal
+            // (mis. dokumen users belum ada) agar perusahaan bisa tampil.
+            if (companyId.isNotBlank()) {
+                try {
+                    repository.updateCompanyVerified(companyId, true)
+                } catch (e: Exception) {
+                    if (error == null) error = e
+                }
+            }
+            _result.value = if (error == null) {
+                "MENTOR_VERIFIED"
+            } else {
+                error.message ?: "Gagal memverifikasi mentor"
+            }
+            load(ProdiVerifyDetailActivity.MODE_MENTOR, uid, companyId)
+        }
+    }
+
+    fun setPartnership(active: Boolean) {
+        val s = _state.value ?: return
+        val companyId = s.company?.id.orEmpty()
+        if (companyId.isBlank()) return
+        val mode = s.mode
+        val uid = if (mode == ProdiVerifyDetailActivity.MODE_MENTOR) {
+            s.mentor?.uid.orEmpty()
+        } else {
+            s.user?.uid.orEmpty()
+        }
+        viewModelScope.launch {
             try {
-                repository.updateAccountStatus(uid, SixternUser.ACCOUNT_VERIFIED)
-                if (companyId.isNotBlank()) repository.updateCompanyVerified(companyId, true)
-                _result.value = "MENTOR_VERIFIED"
-                load(ProdiVerifyDetailActivity.MODE_MENTOR, uid, companyId)
+                repository.updateCompanyPartnership(companyId, active)
+                _result.value = if (active) "PARTNERSHIP_RESTORED" else "PARTNERSHIP_REMOVED"
+                load(mode, uid, companyId)
             } catch (e: Exception) {
-                _result.value = e.message ?: "Gagal memverifikasi mentor"
+                _result.value = e.message ?: "Gagal mengubah status kerja sama"
             }
         }
     }
@@ -345,6 +386,7 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
         binding.header.backButton.setOnClickListener { finish() }
         binding.acceptButton.setOnClickListener { onAccept() }
         binding.rejectButton.setOnClickListener { onReject() }
+        binding.partnershipButton.setOnClickListener { onPartnershipToggle() }
         binding.letterButton.setOnClickListener { openLetter() }
         binding.attendanceButton.setOnClickListener { openAttendanceReport() }
 
@@ -355,6 +397,8 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
                     "USER_VERIFIED" -> getString(R.string.prodi_verify_user_success)
                     "USER_REJECTED" -> getString(R.string.prodi_verify_user_rejected)
                     "MENTOR_VERIFIED" -> getString(R.string.prodi_verify_mentor_success)
+                    "PARTNERSHIP_REMOVED" -> getString(R.string.prodi_partnership_removed)
+                    "PARTNERSHIP_RESTORED" -> getString(R.string.prodi_partnership_restored)
                     "EVAL_APPROVED" -> getString(R.string.prodi_eval_approved)
                     "EVAL_RETURNED" -> getString(R.string.prodi_eval_returned)
                     else -> msg
@@ -531,6 +575,26 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
 
     /** Tombol aksi bawah: label & visibilitas menyesuaikan mode + status. */
     private fun renderActions(s: VerifyDetailState) {
+        // Tombol kerja sama hanya relevan pada detail mentor + perusahaan.
+        if (s.mode != MODE_MENTOR || s.company == null) {
+            binding.partnershipButton.visibility = View.GONE
+        } else {
+            val active = s.company.partnershipActive
+            binding.partnershipButton.visibility = View.VISIBLE
+            binding.partnershipButton.text = getString(
+                if (active) R.string.prodi_partnership_remove
+                else R.string.prodi_partnership_restore
+            )
+            binding.partnershipButton.setBackgroundResource(
+                if (active) R.drawable.bg_button_outline_red
+                else R.drawable.bg_button_outline_plum
+            )
+            binding.partnershipButton.setTextColor(
+                ContextCompat.getColor(
+                    this, if (active) R.color.chip_rejected_text else R.color.login_button
+                )
+            )
+        }
         when (s.mode) {
             MODE_MENTOR -> {
                 binding.actionGroup.visibility = View.VISIBLE
@@ -620,6 +684,39 @@ class ProdiVerifyDetailActivity : AppCompatActivity() {
                 if (uid.isNotBlank()) viewModel.acceptUser(uid)
             }
         }
+    }
+
+    /**
+     * Hentikan / aktifkan kembali kerja sama perusahaan dari layar detail.
+     * Perusahaan yang dihentikan tidak tampil di beranda mahasiswa.
+     */
+    private fun onPartnershipToggle() {
+        val s = viewModel.state.value ?: return
+        val company = s.company ?: return
+        val active = company.partnershipActive
+        val name = company.name.ifBlank { s.title }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(
+                getString(
+                    if (active) R.string.prodi_partnership_remove_title
+                    else R.string.prodi_partnership_restore_title
+                )
+            )
+            .setMessage(
+                getString(
+                    if (active) R.string.prodi_partnership_remove_msg
+                    else R.string.prodi_partnership_restore_msg,
+                    name
+                )
+            )
+            .setPositiveButton(
+                getString(
+                    if (active) R.string.prodi_partnership_remove_yes
+                    else R.string.prodi_partnership_restore_yes
+                )
+            ) { _, _ -> viewModel.setPartnership(!active) }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
     }
 
     private fun onReject() {

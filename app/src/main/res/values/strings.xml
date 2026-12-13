@@ -180,6 +180,8 @@
     <string name="choose_company_subtitle">Kamu belum terdaftar di tempat magang mana pun. Pilih salah satu perusahaan berikut untuk mulai magang.</string>
     <string name="choose_company_empty_title">Belum Ada Perusahaan</string>
     <string name="choose_company_empty">Belum ada perusahaan yang terdaftar di aplikasi. Coba lagi nanti atau hubungi mentor.</string>
+    <string name="choose_company_pending_only">Belum ada perusahaan yang sudah diverifikasi prodi. Minta prodi memverifikasi tempat magang tujuanmu terlebih dahulu.</string>
+    <string name="choose_company_all_inactive">Belum ada perusahaan yang bisa dipilih saat ini. Hubungi prodi untuk informasi kerja sama tempat magang.</string>
     <string name="choose_company_schedule">%1$s • %2$s sampai %3$s</string>
     <string name="choose_company_join">Pilih</string>
     <string name="choose_company_joined">Berhasil bergabung dengan %1$s! Memuat berandamu…</string>
@@ -207,8 +209,10 @@
     <string name="register_student_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi. Untuk sementara, lengkapi profilmu dulu.</string>
     <!-- Verifikasi perusahaan oleh prodi -->
     <string name="company_detail_unverified">Perusahaan ini belum diverifikasi oleh prodi. Belum bisa diajukan sebagai tempat magang.</string>
+    <string name="company_detail_partnership_ended">Kerja sama prodi dengan perusahaan ini sudah dihentikan. Perusahaan ini tidak bisa diajukan sebagai tempat magang.</string>
     <string name="mentor_company_verified">&#10003; Terverifikasi prodi: tampil dan bisa dipilih mahasiswa</string>
-    <string name="mentor_company_pending">&#8987; Menunggu verifikasi prodi: belum tampil ke mahasiswa</string>
+    <string name="mentor_company_pending">&#8987; Menunggu verifikasi prodi: belum bisa diajukan mahasiswa</string>
+    <string name="mentor_company_partnership_ended">Kerja sama dihentikan prodi: perusahaan tidak tampil di beranda mahasiswa</string>
     <!-- Mentor menunggu verifikasi akun prodi (tetap bisa login) -->
     <string name="mentor_account_pending_title">Menunggu Verifikasi Prodi</string>
     <string name="mentor_account_pending_message">Akunmu sedang dalam proses verifikasi prodi. Untuk sementara kamu tetap bisa melengkapi profil perusahaan. Pengelolaan peserta magang terbuka setelah akunmu disetujui.</string>
@@ -324,6 +328,7 @@
     <string name="profile_value_missing">Belum ada</string>
     <string name="profile_status_verified">Terverifikasi</string>
     <string name="profile_status_pending">Menunggu</string>
+    <string name="profile_company_partnership_ended">Kerja sama dihentikan prodi</string>
     <string name="profile_status_rejected">Ditolak</string>
     <string name="profile_status_accepted">Diterima</string>
     <string name="profile_status_applied">Menunggu persetujuan mentor</string>
@@ -451,6 +456,19 @@
     <string name="prodi_verify_company_success">Perusahaan berhasil diverifikasi.</string>
     <string name="prodi_verify_empty">Belum ada data untuk kategori ini.</string>
     <string name="prodi_verify_pending_hint">Pendaftar baru menunggu persetujuanmu.</string>
+    <!-- Kerja sama prodi dengan perusahaan (13 Des 2026) -->
+    <string name="prodi_partnership_remove">Hentikan Kerja Sama</string>
+    <string name="prodi_partnership_restore">Aktifkan Kerja Sama</string>
+    <string name="prodi_partnership_remove_title">Hentikan Kerja Sama?</string>
+    <string name="prodi_partnership_remove_msg">Kerja sama dengan %1$s akan dihentikan. Perusahaan ini tidak akan tampil di beranda mahasiswa dan pengajuan baru ditutup. Peserta yang sudah berjalan tetap aman.</string>
+    <string name="prodi_partnership_remove_yes">Ya, Hentikan</string>
+    <string name="prodi_partnership_restore_title">Aktifkan Kembali Kerja Sama?</string>
+    <string name="prodi_partnership_restore_msg">Perusahaan %1$s akan tampil kembali di beranda mahasiswa dan bisa diajukan lagi.</string>
+    <string name="prodi_partnership_restore_yes">Ya, Aktifkan</string>
+    <string name="prodi_partnership_removed">Kerja sama perusahaan dihentikan. Perusahaan tidak tampil di beranda mahasiswa.</string>
+    <string name="prodi_partnership_restored">Kerja sama perusahaan diaktifkan kembali.</string>
+    <string name="prodi_partnership_active">Kerja sama: Aktif</string>
+    <string name="prodi_partnership_inactive">Kerja sama: Dihentikan</string>
     <string name="prodi_profile_title">Profil Kampus</string>
     <string name="prodi_profile_subtitle">Sebagai pemilik aplikasi, kamu mengatur identitas kampus &amp; prodi.</string>
     <string name="prodi_campus_name">Nama Kampus</string>

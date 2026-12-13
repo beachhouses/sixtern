@@ -183,7 +183,10 @@ class MentorProfileViewModel(
                     radiusMeters = radius,
                     // Pertahankan status verifikasi prodi saat menyimpan ulang;
                     // perusahaan baru tetap di-set false oleh repository.
-                    verified = existing?.verified ?: true
+                    verified = existing?.verified ?: true,
+                    // Status kerja sama juga dipertahankan: perusahaan yang sudah
+                    // dihentikan prodi tidak boleh muncul lagi karena simpan ulang.
+                    partnershipActive = existing?.partnershipActive ?: true
                 )
                 _company.value = repository.saveCompany(company)
                 _message.value = "Profil perusahaan tersimpan"

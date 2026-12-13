@@ -134,6 +134,20 @@ class CompanyDetailActivity : AppCompatActivity() {
                             Toast.LENGTH_LONG
                         ).show()
                     }
+                    it.message == "partnership_ended" -> {
+                        Toast.makeText(
+                            this,
+                            getString(R.string.company_detail_partnership_ended),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    it.message == "already_other" -> {
+                        Toast.makeText(
+                            this,
+                            getString(R.string.apply_already_other),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                     it.message == "letter_required" -> {
                         Toast.makeText(
                             this,
@@ -340,7 +354,7 @@ class CompanyDetailActivity : AppCompatActivity() {
             }
         }
 
-        // Perusahaan belum diverifikasi prodi: tidak bisa diajukan.
+        // Perusahaan belum diverifikasi prodi: tampil di beranda tetapi belum bisa diajukan.
         if (!company.verified) {
             binding.applyButton.visibility = View.GONE
             binding.cancelButton.visibility = View.GONE
@@ -351,12 +365,26 @@ class CompanyDetailActivity : AppCompatActivity() {
             )
             return
         }
+        // Kerja sama dengan prodi sudah dihentikan: perusahaan tidak bisa diajukan
+        // lagi meski akun & perusahaannya pernah terverifikasi.
+        if (!company.partnershipActive) {
+            binding.applyButton.visibility = View.GONE
+            binding.cancelButton.visibility = View.GONE
+            binding.applyStatusText.visibility = View.VISIBLE
+            binding.applyStatusText.text = getString(R.string.company_detail_partnership_ended)
+            binding.applyStatusText.setTextColor(
+                ContextCompat.getColor(this, R.color.chip_rejected_text)
+            )
+            return
+        }
         binding.applyButton.visibility = View.VISIBLE
 
         // Cek apakah user sudah mengajukan ke perusahaan ini.
         val alreadyAppliedHere = userAppliedCompanyId == company.id
-        val alreadyAppliedElsewhere = !userAppliedCompanyId.isNullOrBlank()
-            && userAppliedCompanyId != company.id
+        // Pengajuan lain hanya menghalangi bila masih AKTIF (pending/diterima).
+        // Setelah mentor menolak, mahasiswa bebas mengajukan ke perusahaan lain.
+        val alreadyAppliedElsewhere =
+            SixternUser.blocksOtherApplication(userAppliedCompanyId, userStatus, company.id)
 
         when {
             alreadyAppliedHere && userStatus == com.example.sixtern.data.model.SixternUser.STATUS_ACCEPTED -> {

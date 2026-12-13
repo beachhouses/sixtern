@@ -240,6 +240,17 @@ fun Company.activeDays(): List<String> {
     return DAY_ORDER.filter { workSchedule[it]?.isActive == true }
 }
 
+/**
+ * Perusahaan yang boleh tampil di beranda mahasiswa:
+ * sudah diverifikasi prodi DAN kerja samanya masih aktif.
+ * Perusahaan yang belum diverifikasi atau sudah dihentikan prodi tidak
+ * ditampilkan (dipakai beranda memakai listener realtime agar verifikasi
+ * prodi langsung terlihat tanpa perlu login ulang).
+ */
+fun List<Company>.studentVisibleCompanies(): List<Company> =
+    filter { it.verified && it.partnershipActive }
+        .sortedBy { it.name.lowercase() }
+
 /** Ringkasan jadwal untuk kartu mahasiswa, mis. "Senin sampai Jumat • 08:00 sampai 17:00". */
 fun Company.scheduleSummary(): String {
     val active = workSchedule.filterValues { it.isActive }
@@ -285,7 +296,14 @@ data class Company(
      * Verifikasi perusahaan oleh prodi. Default true agar perusahaan lama
      * (tanpa field ini di Firestore) tetap dianggap terverifikasi.
      */
-    val verified: Boolean = true
+    val verified: Boolean = true,
+    /**
+     * Kerja sama prodi dengan perusahaan masih aktif. Prodi bisa menghentikan
+     * kerja sama (nilai false) sehingga perusahaan tidak tampil di beranda
+     * mahasiswa dan pengajuan baru ditutup. Default true agar dokumen lama
+     * (tanpa field ini) tetap tampil.
+     */
+    val partnershipActive: Boolean = true
 ) {
     companion object {
         const val COLLECTION = "companies"

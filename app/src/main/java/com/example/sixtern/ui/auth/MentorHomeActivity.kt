@@ -167,13 +167,25 @@ class MentorHomeActivity : AppCompatActivity() {
             } else {
                 binding.companyVerifiedText.visibility = View.VISIBLE
                 if (company.verified) {
-                    binding.companyVerifiedText.text =
-                        getString(R.string.mentor_company_verified)
-                    binding.companyVerifiedText.setTextColor(
-                        androidx.core.content.ContextCompat.getColor(
-                            this, R.color.sixtern_success_green
+                    if (company.partnershipActive) {
+                        binding.companyVerifiedText.text =
+                            getString(R.string.mentor_company_verified)
+                        binding.companyVerifiedText.setTextColor(
+                            androidx.core.content.ContextCompat.getColor(
+                                this, R.color.sixtern_success_green
+                            )
                         )
-                    )
+                    } else {
+                        // Prodi menghentikan kerja sama: perusahaan tidak tampil
+                        // di beranda mahasiswa meski akun sudah terverifikasi.
+                        binding.companyVerifiedText.text =
+                            getString(R.string.mentor_company_partnership_ended)
+                        binding.companyVerifiedText.setTextColor(
+                            androidx.core.content.ContextCompat.getColor(
+                                this, R.color.chip_rejected_bg
+                            )
+                        )
+                    }
                 } else {
                     binding.companyVerifiedText.text =
                         getString(R.string.mentor_company_pending)

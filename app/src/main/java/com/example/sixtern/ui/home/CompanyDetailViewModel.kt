@@ -93,6 +93,11 @@ class CompanyDetailViewModel(
             _applyResult.value = ApplyEvent(false, "", "company_unverified")
             return
         }
+        // Kerja sama prodi dengan perusahaan ini sudah dihentikan.
+        if (!current.company.partnershipActive) {
+            _applyResult.value = ApplyEvent(false, "", "partnership_ended")
+            return
+        }
         // Periode magang wajib valid + surat permohonan wajib ada.
         val periodError = SixternUser.validateInternshipPeriod(startDate, endDate)
         if (periodError != null) {
@@ -108,6 +113,15 @@ class CompanyDetailViewModel(
             try {
                 val user: SixternUser = authRepository.getUser(uid)
                     ?: throw IllegalStateException("Profil tidak ditemukan")
+                // Pagar tambahan: pengajuan AKTIF di perusahaan lain tetap
+                // menghalangi (pengajuan yang sudah ditolak tidak).
+                if (SixternUser.blocksOtherApplication(
+                        user.companyId, user.internshipStatus, companyId
+                    )
+                ) {
+                    _applyResult.value = ApplyEvent(false, "", "already_other")
+                    return@launch
+                }
                 // Re-apply setelah ditolak: reset status ke pending agar mentor
                 // meninjau ulang (tombol Terima/Tolak muncul lagi di detail peserta).
                 authRepository.saveUser(

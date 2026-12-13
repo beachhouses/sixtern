@@ -11,6 +11,7 @@ import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.model.activeDays
 import com.example.sixtern.data.model.attendancePercentage
 import com.example.sixtern.data.model.countWorkdays
+import com.example.sixtern.data.model.studentVisibleCompanies
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.data.repository.InternshipRepository
 import com.example.sixtern.data.repository.RadiusChecker
@@ -31,6 +32,14 @@ sealed class HomeUiState {
         val currentLng: Double?,
         val availableCompanies: List<Company> = emptyList(),
         val companiesError: String? = null,
+        /**
+         * Jumlah perusahaan yang kerja samanya aktif tetapi belum diverifikasi
+         * prodi. Dipakai kartu kosong agar mahasiswa tahu kenapa belum ada
+         * perusahaan yang bisa dipilih.
+         */
+        val unverifiedCompanies: Int = 0,
+        /** Jumlah perusahaan yang kerja samanya sudah dihentikan prodi. */
+        val inactiveCompanies: Int = 0,
         /** Absensi masuk hari ini (null = belum absen). */
         val todayCheckIn: Attendance? = null,
         /** Absensi pulang hari ini (null = belum absen pulang). */
@@ -82,6 +91,7 @@ class StudentHomeViewModel(
 
     private var userObserveJob: Job? = null
     private var logbookObserveJob: Job? = null
+    private var companiesObserveJob: Job? = null
 
     /**
      * Lokasi GPS yang tiba sebelum data beranda selesai dimuat.
@@ -172,7 +182,44 @@ class StudentHomeViewModel(
         _state.value = HomeUiState.Loading
         observeApplicationStatus(uid)
         startLogbookObserving(uid)
+        startCompanyObserving()
         loadData(uid, forceServer)
+    }
+
+    /**
+     * Listener realtime daftar perusahaan. Prodi sering memverifikasi
+     * perusahaan saat sesi mahasiswa masih terbuka; tanpa listener daftar
+     * hanya dimuat sekali sehingga perusahaan yang baru diverifikasi tidak
+     * muncul sampai layar dibuka ulang. Sekarang daftar menyesuaikan diri
+     * seketika (perusahaan terverifikasi muncul, yang dihentikan prodi hilang).
+     */
+    private fun startCompanyObserving() {
+        // Jangan pasang listener ganda saat onResume memanggil load() lagi.
+        if (companiesObserveJob?.isActive == true) return
+        companiesObserveJob = viewModelScope.launch {
+            authRepository.observeCompaniesRealtime().collectLatest { list ->
+                val current = _state.value as? HomeUiState.Loaded ?: return@collectLatest
+                if (current.user.internshipStatus == SixternUser.STATUS_ACCEPTED) {
+                    // Dashboard: segarkan data perusahaan yang sedang dijalani
+                    // (mis. status kerja sama berubah).
+                    val fresh = current.user.companyId
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { id -> list.firstOrNull { it.id == id } }
+                    if (fresh != null && fresh != current.company) {
+                        _state.value = current.copy(company = fresh)
+                    }
+                } else {
+                    _state.value = current.copy(
+                        availableCompanies = list.studentVisibleCompanies(),
+                        unverifiedCompanies = list.count {
+                            !it.verified && it.partnershipActive
+                        },
+                        inactiveCompanies = list.count { !it.partnershipActive },
+                        companiesError = null
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -285,15 +332,24 @@ class StudentHomeViewModel(
             }
                 // Tampilkan daftar perusahaan selama belum diterima (pending/rejected/kosong).
                 // Jika sudah accepted, mode 1 (dashboard) yang aktif — daftar tidak dibutuhkan.
+                // Hanya perusahaan yang SUDAH DIVERIFIKASI prodi dan kerja samanya
+                // masih aktif yang tampil di beranda. Daftar juga diamati realtime
+                // (startCompanyObserving) agar verifikasi prodi langsung terlihat.
                 val needCompanyList = user.internshipStatus != SixternUser.STATUS_ACCEPTED
                 var companiesError: String? = loadNotice
                 var available: List<Company> = emptyList()
+                var unverifiedCompanies = 0
+                var inactiveCompanies = 0
                 if (needCompanyList) {
                     try {
-                        // Hanya perusahaan yang sudah diverifikasi prodi yang
-                        // boleh dipilih mahasiswa; yang baru dibuat mentor
-                        // menunggu persetujuan prodi dulu.
-                        available = authRepository.getCompanies(forceServer, verifiedOnly = true)
+                        // Paksa baca dari server: `get()` dengan Source.DEFAULT
+                        // bisa menyajikan cache lokal lama (mis. hanya 3 perusahaan
+                        // dari sesi sebelumnya) sehingga verifikasi prodi tidak
+                        // terlihat. Daftar ini harus selalu segar saat online.
+                        val all = authRepository.getCompanies(forceServer = true)
+                        available = all.studentVisibleCompanies()
+                        unverifiedCompanies = all.count { !it.verified && it.partnershipActive }
+                        inactiveCompanies = all.count { !it.partnershipActive }
                     } catch (e: Exception) {
                         companiesError = listOfNotNull(loadNotice, friendlyHomeMessage(e))
                             .distinct().joinToString("\n")
@@ -326,6 +382,8 @@ class StudentHomeViewModel(
                         ?: (previous as? HomeUiState.Loaded)?.currentLng,
                     availableCompanies = available,
                     companiesError = companiesError,
+                    unverifiedCompanies = unverifiedCompanies,
+                    inactiveCompanies = inactiveCompanies,
                     todayCheckIn = todayAttendance.first,
                     todayCheckOut = todayAttendance.second,
                     logbookDoneToday = logbookDoneToday

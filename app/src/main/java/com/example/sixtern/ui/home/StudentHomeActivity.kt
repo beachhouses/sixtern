@@ -364,8 +364,15 @@ class StudentHomeActivity : AppCompatActivity() {
             binding.companyEmptyCard.visibility = if (isEmpty) View.VISIBLE else View.GONE
             binding.companyRecycler.visibility = if (isEmpty) View.GONE else View.VISIBLE
             // Pesan error load daftar ikut tampil di kartu kosong bila ada.
-            if (isEmpty && !state.companiesError.isNullOrBlank()) {
-                binding.companyEmptyText.text = state.companiesError
+            // Bila semua perusahaan masih menunggu verifikasi prodi, jelaskan
+            // agar mahasiswa tidak mengira aplikasinya kosong.
+            if (isEmpty) {
+                binding.companyEmptyText.text = when {
+                    !state.companiesError.isNullOrBlank() -> state.companiesError
+                    state.unverifiedCompanies > 0 -> getString(R.string.choose_company_pending_only)
+                    state.inactiveCompanies > 0 -> getString(R.string.choose_company_all_inactive)
+                    else -> getString(R.string.choose_company_empty)
+                }
             } else {
                 binding.companyEmptyText.text = getString(R.string.choose_company_empty)
             }

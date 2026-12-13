@@ -165,6 +165,25 @@ data class SixternUser(
             }
         }
 
+        /**
+         * True bila mahasiswa masih punya pengajuan AKTIF (pending / diterima)
+         * di perusahaan LAIN, sehingga belum bisa mengajukan ke [targetCompanyId].
+         *
+         * Pengajuan yang sudah DITOLAK mentor tidak lagi menghalangi: mahasiswa
+         * bebas mengajukan ke perusahaan mana pun (perbaikan 13 Des 2026:
+         * dulu companyId yang tertinggal setelah penolakan membuat tombol
+         * ajukan di semua perusahaan lain ikut terkunci).
+         */
+        fun blocksOtherApplication(
+            appliedCompanyId: String?,
+            appliedStatus: String,
+            targetCompanyId: String
+        ): Boolean {
+            val applied = appliedCompanyId?.trim().orEmpty()
+            if (applied.isEmpty() || applied == targetCompanyId) return false
+            return appliedStatus == STATUS_PENDING || appliedStatus == STATUS_ACCEPTED
+        }
+
         const val ACCOUNT_PENDING = "pending"
         const val ACCOUNT_VERIFIED = "verified"
         const val ACCOUNT_REJECTED = "rejected"
