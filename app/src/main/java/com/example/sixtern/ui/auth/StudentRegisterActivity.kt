@@ -21,6 +21,10 @@ class StudentRegisterActivity : AppCompatActivity() {
 
         binding.registerButton.setOnClickListener {
             // companyId dikosongkan: tempat magang dipilih nanti di dashboard.
+            if (binding.nameInput.text.toString().trim().length < 5) {
+                binding.nameInput.error = "Nama lengkap minimal 5 karakter"
+                return@setOnClickListener
+            }
             viewModel.signUpStudent(
                 email = binding.emailInput.text.toString(),
                 password = binding.passwordInput.text.toString(),
