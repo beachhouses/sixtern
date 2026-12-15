@@ -100,7 +100,6 @@ class StudentHomeActivity : AppCompatActivity() {
         }
         viewModel.load(uid)
         requestLocation()
-        binding.homeMenuBar.itemIconTintList = null
         // Setup nav diperbarui tiap kali state/notice berubah agar data notif terbaru diteruskan.
         fun refreshNav() {
             val state = viewModel.state.value

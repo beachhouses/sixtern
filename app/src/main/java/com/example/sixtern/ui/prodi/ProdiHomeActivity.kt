@@ -106,7 +106,6 @@ class ProdiHomeActivity : AppCompatActivity() {
             binding.greetingText.text = getString(R.string.prodi_home_greeting, name)
         }
 
-        binding.prodiNav.itemIconTintList = null
         ProdiNav.setup(binding.prodiNav, this, R.id.nav_home, uid, name)
 
         viewModel.loading.observe(this) { loading ->

@@ -688,7 +688,6 @@ class ProdiVerificationActivity : AppCompatActivity() {
         )
         binding.verifyRecycler.layoutManager = LinearLayoutManager(this)
 
-        binding.prodiNav.itemIconTintList = null
         ProdiNav.setup(binding.prodiNav, this, R.id.nav_verify, uid, name)
 
         binding.chipStudents.setOnClickListener { activeTab = VerifyTab.STUDENTS; render() }
