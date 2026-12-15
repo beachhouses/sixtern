@@ -24,6 +24,8 @@ import com.example.sixtern.R
 import com.example.sixtern.data.model.Company
 import com.example.sixtern.data.model.Evaluation
 import com.example.sixtern.data.model.SixternUser
+import com.example.sixtern.data.model.StudentVerification
+import com.example.sixtern.data.model.studentVerifications
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityProdiVerificationBinding
 import com.example.sixtern.databinding.ItemVerifyMentorBinding
@@ -38,10 +40,10 @@ import kotlinx.coroutines.launch
 // ===================== Adapter: verifikasi user (klik -> detail) =====================
 
 class VerifyUserAdapter(
-    private val onAccept: (SixternUser) -> Unit,
-    private val onReject: (SixternUser) -> Unit,
-    private val onItemClick: (SixternUser) -> Unit = {}
-) : ListAdapter<SixternUser, VerifyUserAdapter.ViewHolder>(DIFF) {
+    private val onAccept: (StudentVerification) -> Unit,
+    private val onReject: (StudentVerification) -> Unit,
+    private val onItemClick: (StudentVerification) -> Unit = {}
+) : ListAdapter<StudentVerification, VerifyUserAdapter.ViewHolder>(DIFF) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
         ItemVerifyUserBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -54,11 +56,12 @@ class VerifyUserAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(
-            user: SixternUser,
-            onAccept: (SixternUser) -> Unit,
-            onReject: (SixternUser) -> Unit,
-            onItemClick: (SixternUser) -> Unit
+            item: StudentVerification,
+            onAccept: (StudentVerification) -> Unit,
+            onReject: (StudentVerification) -> Unit,
+            onItemClick: (StudentVerification) -> Unit
         ) {
+            val user = item.user
             binding.verifyAvatar.text = user.name.firstOrNull()?.uppercase() ?: "?"
             binding.verifyName.text = user.name.ifBlank { "-" }
             val nim = user.nim?.takeIf { it.isNotBlank() }
@@ -66,6 +69,17 @@ class VerifyUserAdapter(
                 .joinToString(" \u2022 ").ifBlank { "-" }
 
             val context = binding.root.context
+            // Tempat magang hanya tampil bila mahasiswa sudah memilikinya;
+            // mahasiswa tanpa perusahaan tidak menampilkan baris kosong.
+            val companyName = item.companyName.trim()
+            if (companyName.isEmpty()) {
+                binding.verifyCompany.visibility = View.GONE
+            } else {
+                binding.verifyCompany.visibility = View.VISIBLE
+                binding.verifyCompany.text =
+                    context.getString(R.string.prodi_student_company, companyName)
+            }
+
             val (label, colorRes) = when (user.accountStatus) {
                 SixternUser.ACCOUNT_VERIFIED ->
                     context.getString(R.string.prodi_status_verified) to R.color.chip_accepted_bg
@@ -93,16 +107,18 @@ class VerifyUserAdapter(
                     binding.verifyActions.visibility = View.GONE
                 }
             }
-            binding.acceptButton.setOnClickListener { onAccept(user) }
-            binding.rejectButton.setOnClickListener { onReject(user) }
-            binding.root.setOnClickListener { onItemClick(user) }
+            binding.acceptButton.setOnClickListener { onAccept(item) }
+            binding.rejectButton.setOnClickListener { onReject(item) }
+            binding.root.setOnClickListener { onItemClick(item) }
         }
     }
 
     companion object {
-        private val DIFF = object : DiffUtil.ItemCallback<SixternUser>() {
-            override fun areItemsTheSame(old: SixternUser, new: SixternUser) = old.uid == new.uid
-            override fun areContentsTheSame(old: SixternUser, new: SixternUser) = old == new
+        private val DIFF = object : DiffUtil.ItemCallback<StudentVerification>() {
+            override fun areItemsTheSame(old: StudentVerification, new: StudentVerification) =
+                old.user.uid == new.user.uid
+            override fun areContentsTheSame(old: StudentVerification, new: StudentVerification) =
+                old == new
         }
     }
 }
@@ -347,6 +363,13 @@ class ProdiVerificationViewModel(
     val mentors = MutableLiveData<List<SixternUser>>(emptyList())
     val companies = MutableLiveData<List<Company>>(emptyList())
 
+    /**
+     * Baris tab Mahasiswa: akun mahasiswa + nama tempat magang yang sudah
+     * dimiliki (users.companyId -> companies.name). Diperbarui setiap daftar
+     * mahasiswa atau perusahaan berubah (realtime).
+     */
+    val studentRows = MutableLiveData<List<StudentVerification>>(emptyList())
+
     /** Gabungan mentor + perusahaannya (satu baris = satu persetujuan). */
     val mentorApprovals = MutableLiveData<List<MentorApproval>>(emptyList())
 
@@ -368,6 +391,7 @@ class ProdiVerificationViewModel(
             repository.observeUsersByRole(SixternUser.ROLE_MAHASISWA)
                 .collectLatest {
                     students.value = it
+                    rebuildStudentRows()
                     refreshPendingEvaluations()
                 }
         }
@@ -381,11 +405,24 @@ class ProdiVerificationViewModel(
         companiesJob = viewModelScope.launch {
             repository.observeCompaniesRealtime().collectLatest {
                 companies.value = it
+                rebuildStudentRows()
                 rebuildMentorApprovals()
                 refreshPendingEvaluations()
             }
         }
         viewModelScope.launch { refreshPendingEvaluations() }
+    }
+
+    /**
+     * Gabungkan tiap mahasiswa dengan nama perusahaannya (users.companyId ->
+     * companies.name). Mahasiswa yang belum punya tempat magang tetap tampil
+     * tanpa baris perusahaan; mahasiswa yang sudah punya menampilkan nama
+     * tempat magangnya di kartu verifikasi.
+     */
+    private fun rebuildStudentRows() {
+        studentRows.postValue(
+            students.value.orEmpty().studentVerifications(companies.value.orEmpty())
+        )
     }
 
     /**
@@ -634,9 +671,9 @@ class ProdiVerificationActivity : AppCompatActivity() {
         val name = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
         userAdapter = VerifyUserAdapter(
-            onAccept = { viewModel.acceptUser(it.uid) },
+            onAccept = { viewModel.acceptUser(it.user.uid) },
             onReject = { showRejectConfirm(it) },
-            onItemClick = { openStudentDetail(it) }
+            onItemClick = { openStudentDetail(it.user) }
         )
         mentorAdapter = VerifyMentorAdapter(
             onAccept = { viewModel.acceptMentorApproval(it) },
@@ -677,6 +714,7 @@ class ProdiVerificationActivity : AppCompatActivity() {
         }
 
         viewModel.students.observe(this) { render() }
+        viewModel.studentRows.observe(this) { render() }
         viewModel.mentorApprovals.observe(this) { render() }
         viewModel.pendingEvaluations.observe(this) { render() }
 
@@ -693,6 +731,7 @@ class ProdiVerificationActivity : AppCompatActivity() {
 
     private fun render() {
         val students = viewModel.students.value.orEmpty()
+        val studentRows = viewModel.studentRows.value.orEmpty()
         val mentorRows = viewModel.mentorApprovals.value.orEmpty()
         val pendingEvals = viewModel.pendingEvaluations.value.orEmpty()
 
@@ -727,7 +766,11 @@ class ProdiVerificationActivity : AppCompatActivity() {
         when (activeTab) {
             VerifyTab.STUDENTS -> {
                 binding.verifyRecycler.adapter = userAdapter
-                userAdapter.submitList(students.sortedBy { it.accountStatus != SixternUser.ACCOUNT_PENDING })
+                userAdapter.submitList(
+                    studentRows.sortedBy {
+                        it.user.accountStatus != SixternUser.ACCOUNT_PENDING
+                    }
+                )
             }
             VerifyTab.MENTORS -> {
                 binding.verifyRecycler.adapter = mentorAdapter
@@ -793,7 +836,8 @@ class ProdiVerificationActivity : AppCompatActivity() {
     private fun intentName(): String =
         intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
-    private fun showRejectConfirm(user: SixternUser) {
+    private fun showRejectConfirm(item: StudentVerification) {
+        val user = item.user
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.participants_reject_title))
             .setMessage(getString(R.string.prodi_reject_user_msg, user.name))

@@ -251,6 +251,32 @@ fun List<Company>.studentVisibleCompanies(): List<Company> =
     filter { it.verified && it.partnershipActive }
         .sortedBy { it.name.lowercase() }
 
+/**
+ * Satu baris tab Mahasiswa pada layar Verifikasi prodi: akun mahasiswa +
+ * nama perusahaan tempat magangnya bila sudah punya.
+ */
+data class StudentVerification(
+    val user: SixternUser,
+    val companyName: String = ""
+)
+
+/**
+ * Pasangkan tiap mahasiswa dengan nama tempat magangnya
+ * (`users.companyId` -> `companies.id`). Mahasiswa yang belum punya
+ * perusahaan mendapat `companyName` kosong sehingga baris tempat magang
+ * tidak ditampilkan di kartu verifikasi.
+ */
+fun List<SixternUser>.studentVerifications(companies: List<Company>): List<StudentVerification> {
+    val namesById = companies.associate { it.id to it.name }
+    return map { user ->
+        val companyId = user.companyId?.takeIf { it.isNotBlank() }
+        StudentVerification(
+            user = user,
+            companyName = companyId?.let { namesById[it] }.orEmpty()
+        )
+    }
+}
+
 /** Ringkasan jadwal untuk kartu mahasiswa, mis. "Senin sampai Jumat • 08:00 sampai 17:00". */
 fun Company.scheduleSummary(): String {
     val active = workSchedule.filterValues { it.isActive }
