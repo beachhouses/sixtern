@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.example.sixtern.R
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.databinding.ActivityStudentRegisterBinding
 
 class StudentRegisterActivity : AppCompatActivity() {
@@ -20,18 +21,7 @@ class StudentRegisterActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.registerButton.setOnClickListener {
-            // companyId dikosongkan: tempat magang dipilih nanti di dashboard.
-            if (binding.nameInput.text.toString().trim().length < 5) {
-                binding.nameInput.error = "Nama lengkap minimal 5 karakter"
-                return@setOnClickListener
-            }
-            viewModel.signUpStudent(
-                email = binding.emailInput.text.toString(),
-                password = binding.passwordInput.text.toString(),
-                name = binding.nameInput.text.toString(),
-                nim = binding.nimInput.text.toString(),
-                companyId = ""
-            )
+            validateAndRegister()
         }
 
         // Tautan "Sudah punya akun? Masuk" harus benar-benar membuka halaman
@@ -58,6 +48,58 @@ class StudentRegisterActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Validasi form di field masing-masing (gaya yang sama dengan kolom nama):
+     * nama minimal 5 karakter, NIM tepat 9 digit angka, email berformat valid,
+     * dan kata sandi minimal 6 karakter. Field pertama yang salah difokuskan.
+     */
+    private fun validateAndRegister() {
+        binding.nameInput.error = null
+        binding.nimInput.error = null
+        binding.emailInput.error = null
+        binding.passwordLayout.error = null
+
+        val name = binding.nameInput.text.toString()
+        val nameError = SixternUser.nameError(name)
+        if (nameError != null) {
+            binding.nameInput.error = nameError
+            binding.nameInput.requestFocus()
+            return
+        }
+
+        val nim = binding.nimInput.text.toString()
+        if (!SixternUser.isValidNim(nim)) {
+            binding.nimInput.error = getString(R.string.nim_format_hint)
+            binding.nimInput.requestFocus()
+            return
+        }
+
+        val email = binding.emailInput.text.toString()
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            binding.emailInput.error = emailError
+            binding.emailInput.requestFocus()
+            return
+        }
+
+        val password = binding.passwordInput.text.toString()
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            binding.passwordLayout.error = passwordError
+            binding.passwordInput.requestFocus()
+            return
+        }
+
+        // companyId dikosongkan: tempat magang dipilih nanti di dashboard.
+        viewModel.signUpStudent(
+            email = email,
+            password = password,
+            name = name,
+            nim = nim,
+            companyId = ""
+        )
     }
 
     private fun showLoading(loading: Boolean) {

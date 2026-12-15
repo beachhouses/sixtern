@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import com.example.sixtern.R
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.databinding.ActivityMentorRegisterBinding
 
 class MentorRegisterActivity : AppCompatActivity() {
@@ -20,11 +21,7 @@ class MentorRegisterActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.registerButton.setOnClickListener {
-            viewModel.signUpMentor(
-                email = binding.emailInput.text.toString(),
-                password = binding.passwordInput.text.toString(),
-                name = binding.nameInput.text.toString()
-            )
+            validateAndRegister()
         }
 
         // Tautan "Sudah punya akun? Masuk" harus benar-benar membuka halaman
@@ -52,6 +49,43 @@ class MentorRegisterActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Validasi form di field masing-masing (sama seperti daftar mahasiswa):
+     * nama lengkap minimal 5 karakter, email berformat valid, dan kata sandi
+     * minimal 6 karakter. Field pertama yang salah langsung difokuskan.
+     */
+    private fun validateAndRegister() {
+        binding.nameInput.error = null
+        binding.emailInput.error = null
+        binding.passwordLayout.error = null
+
+        val name = binding.nameInput.text.toString()
+        val nameError = SixternUser.nameError(name)
+        if (nameError != null) {
+            binding.nameInput.error = nameError
+            binding.nameInput.requestFocus()
+            return
+        }
+
+        val email = binding.emailInput.text.toString()
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            binding.emailInput.error = emailError
+            binding.emailInput.requestFocus()
+            return
+        }
+
+        val password = binding.passwordInput.text.toString()
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            binding.passwordLayout.error = passwordError
+            binding.passwordInput.requestFocus()
+            return
+        }
+
+        viewModel.signUpMentor(email = email, password = password, name = name)
     }
 
     private fun showLoading(loading: Boolean) {

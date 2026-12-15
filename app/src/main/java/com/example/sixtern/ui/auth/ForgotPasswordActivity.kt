@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sixtern.R
 import com.example.sixtern.data.model.PasswordReset
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import com.example.sixtern.databinding.ActivityForgotPasswordBinding
 import com.example.sixtern.util.EmailOtpSender
@@ -47,7 +48,9 @@ class ForgotPasswordViewModel(
     /** Kirim OTP ke email akun (mahasiswa, mentor, maupun prodi). */
     fun sendOtp(email: String) {
         val target = email.trim()
-        if (!isValidEmail(target)) {
+        // Format email divalidasi dengan aturan yang sama seperti login &
+        // registrasi (SixternUser.isValidEmail).
+        if (!SixternUser.isValidEmail(target)) {
             _message.value = "INVALID_EMAIL"
             return
         }
@@ -150,9 +153,6 @@ class ForgotPasswordViewModel(
 
     private fun generateCode(): String =
         Random.nextInt(100000, 1000000).toString()
-
-    private fun isValidEmail(value: String): Boolean =
-        android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()
 }
 
 /**

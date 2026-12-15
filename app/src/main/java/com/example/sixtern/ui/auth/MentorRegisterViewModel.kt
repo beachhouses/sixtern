@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sixtern.data.model.SixternUser
 import com.example.sixtern.data.repository.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -19,12 +20,21 @@ class MentorRegisterViewModel(
         password: String,
         name: String
     ) {
-        if (name.isBlank()) {
-            _state.value = AuthUiState.Error("Nama lengkap wajib diisi")
+        // Aturan validasi sama dengan daftar mahasiswa (tanpa NIM):
+        // nama minimal 5 karakter, email berformat valid, kata sandi >= 6.
+        val nameError = SixternUser.nameError(name)
+        if (nameError != null) {
+            _state.value = AuthUiState.Error(nameError)
             return
         }
-        if (email.isBlank() || password.length < 6) {
-            _state.value = AuthUiState.Error("Email wajib diisi dan kata sandi minimal 6 karakter")
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            _state.value = AuthUiState.Error(emailError)
+            return
+        }
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            _state.value = AuthUiState.Error(passwordError)
             return
         }
         _state.value = AuthUiState.Loading
