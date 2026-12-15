@@ -450,6 +450,9 @@
     <string name="prodi_eval_returned">Penilaian dikembalikan ke mentor.</string>
     <string name="prodi_eval_empty">Belum ada penilaian menunggu persetujuan.</string>
     <string name="prodi_status_pending">Menunggu</string>
+    <!-- Tempat magang pada kartu verifikasi mahasiswa (hanya bila sudah punya) -->
+    <string name="prodi_student_company">Tempat magang: %1$s</string>
+    <string name="prodi_student_company_placeholder">Tempat magang</string>
     <string name="prodi_status_verified">Terverifikasi</string>
     <string name="prodi_status_rejected">Ditolak</string>
     <string name="prodi_verify_company">Verifikasi</string>
