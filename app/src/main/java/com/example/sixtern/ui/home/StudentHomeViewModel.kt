@@ -59,10 +59,15 @@ sealed class HomeUiState {
             && user.internshipStatus == SixternUser.STATUS_ACCEPTED
     }
     data class Error(val message: String) : HomeUiState()
-    /** Akun ditolak prodi — beranda menolak akses (dialog + kembali ke login). */
-    data class AccountBlocked(val pending: Boolean) : HomeUiState()
-    /** Akun mahasiswa menunggu verifikasi prodi — hanya bisa melengkapi profil. */
-    data class PendingVerification(val user: SixternUser) : HomeUiState()
+    /**
+     * Akun mahasiswa belum disetujui prodi: masih menunggu verifikasi
+     * ([rejected] = false) atau sudah ditolak prodi ([rejected] = true).
+     * Keduanya masuk mode terbatas, hanya bisa melengkapi profil.
+     */
+    data class PendingVerification(
+        val user: SixternUser,
+        val rejected: Boolean = false
+    ) : HomeUiState()
 }
 
 class StudentHomeViewModel(
@@ -240,17 +245,16 @@ class StudentHomeViewModel(
                 _state.value = HomeUiState.Error(friendlyHomeMessage(e))
                 return@launch
             }
-            // Akun ditolak prodi: tolak akses (terjadi bila prodi mengubah
-            // status selagi sesi user masih aktif; login sudah memblokir lebih awal).
-            if (user.accountStatus == SixternUser.ACCOUNT_REJECTED) {
-                _state.value = HomeUiState.AccountBlocked(pending = false)
-                return@launch
-            }
-            // Mahasiswa belum diverifikasi prodi: tetap bisa masuk, tetapi
-            // beranda hanya menampilkan kartu menunggu + akses melengkapi
-            // profil (pilih tempat magang/logbook/nilai belum terbuka).
-            if (user.accountStatus == SixternUser.ACCOUNT_PENDING) {
-                _state.value = HomeUiState.PendingVerification(user)
+            // Akun belum disetujui prodi: tetap bisa masuk, tetapi beranda
+            // hanya menampilkan kartu status akun + akses melengkapi profil
+            // (pilih tempat magang/logbook/nilai belum terbuka).
+            // Mahasiswa yang DITOLAK prodi diperlakukan sama dengan yang masih
+            // menunggu verifikasi agar profilnya tetap bisa diperbarui.
+            if (user.hasLimitedAccess) {
+                _state.value = HomeUiState.PendingVerification(
+                    user = user,
+                    rejected = user.accountStatus == SixternUser.ACCOUNT_REJECTED
+                )
                 return@launch
             }
             val companyId = user.companyId?.takeIf { it.isNotBlank() }

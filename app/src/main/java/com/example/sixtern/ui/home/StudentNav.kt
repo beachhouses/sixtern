@@ -34,7 +34,14 @@ object StudentNav {
         }
     }
 
-    /** companyId kosong -> hanya Beranda & Profil yang terbuka, sisanya kembali ke beranda. */
+    /**
+     * companyId kosong -> hanya Beranda & Profil yang terbuka, sisanya kembali ke beranda.
+     *
+     * @param accountLimited true bila akun belum disetujui prodi, baik masih
+     * menunggu verifikasi maupun sudah DITOLAK prodi. Pada kondisi ini hanya
+     * Beranda (kartu status akun) dan tab Profil yang boleh dibuka; Logbook,
+     * Nilai, dan Notifikasi menunggu akun disetujui prodi.
+     */
     fun setup(
         bar: BottomNavigationView,
         activity: Activity,
@@ -44,7 +51,7 @@ object StudentNav {
         notifStatus: String = "",
         notifCompanyName: String = "",
         notifReason: String = "",
-        accountPending: Boolean = false
+        accountLimited: Boolean = false
     ) {
         // Label semua tab wajib selalu terlihat (mode AUTO menyembunyikan
         // label tab non-aktif saat item > 3).
@@ -52,9 +59,10 @@ object StudentNav {
         bar.selectedItemId = selectedItemId
         bar.setOnItemSelectedListener { item ->
             if (item.itemId == selectedItemId) return@setOnItemSelectedListener true
-            // Akun belum diverifikasi prodi: hanya Beranda & Profil yang
-            // terbuka; Logbook/Nilai/Notifikasi menunggu persetujuan prodi.
-            if (accountPending &&
+            // Akun belum disetujui prodi (menunggu atau ditolak): hanya
+            // Beranda & Profil yang terbuka; Logbook/Nilai/Notifikasi
+            // menunggu persetujuan prodi.
+            if (accountLimited &&
                 item.itemId != R.id.nav_home &&
                 item.itemId != R.id.nav_profile
             ) {

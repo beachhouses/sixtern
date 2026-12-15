@@ -205,6 +205,11 @@
     <string name="student_pending_message">Akunmu sedang diverifikasi prodi. Untuk sementara kamu hanya bisa melengkapi profil. Pemilihan tempat magang, logbook, dan nilai terbuka setelah akunmu disetujui.</string>
     <string name="student_pending_edit_profile">Lengkapi Profil</string>
     <string name="student_pending_profile_notice">Akunmu menunggu verifikasi prodi. Fitur lain terbuka setelah disetujui.</string>
+    <!-- Mahasiswa DITOLAK prodi (tetap bisa login, mode terbatas seperti pending) -->
+    <string name="student_rejected_title">Pendaftaran Ditolak Prodi</string>
+    <string name="student_rejected_message">Pendaftaran akunmu ditolak prodi. Kamu tetap bisa masuk untuk melengkapi profil. Pemilihan tempat magang, logbook, dan nilai menunggu persetujuan prodi.</string>
+    <string name="student_rejected_edit_profile">Perbarui Profil</string>
+    <string name="student_rejected_profile_notice">Pendaftaran akunmu ditolak prodi. Kamu tetap bisa memperbarui profil. Hubungi prodi untuk peninjauan ulang.</string>
     <string name="student_nav_pending_blocked">Menu ini terbuka setelah akunmu diverifikasi prodi. Sementara itu, lengkapi profilmu di tab Profil.</string>
     <string name="register_student_pending_toast">Pendaftaran berhasil! Akunmu menunggu verifikasi prodi. Untuk sementara, lengkapi profilmu dulu.</string>
     <!-- Verifikasi perusahaan oleh prodi -->

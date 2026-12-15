@@ -145,7 +145,8 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- MODE 0: akun menunggu verifikasi prodi (hanya bisa melengkapi profil) -->
+            <!-- MODE 0: akun belum disetujui prodi (menunggu / ditolak),
+                 hanya bisa melengkapi profil -->
             <LinearLayout
                 android:id="@+id/verificationGroup"
                 android:layout_width="match_parent"
@@ -163,15 +164,18 @@
                     android:orientation="vertical"
                     android:padding="28dp">
 
-                    <TextView
+                    <ImageView
+                        android:id="@+id/verificationIcon"
                         android:layout_width="56dp"
                         android:layout_height="56dp"
                         android:background="@drawable/bg_icon_circle"
-                        android:gravity="center"
-                        android:text="&#8987;"
-                        android:textSize="26sp" />
+                        android:contentDescription="@string/student_pending_title"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_nav_clock"
+                        app:tint="@color/login_button" />
 
                     <TextView
+                        android:id="@+id/verificationTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -181,6 +185,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/verificationMessage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"

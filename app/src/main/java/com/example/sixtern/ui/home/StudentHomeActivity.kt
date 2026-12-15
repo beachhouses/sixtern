@@ -34,9 +34,6 @@ class StudentHomeActivity : AppCompatActivity() {
     private val viewModel: StudentHomeViewModel by viewModels()
     private lateinit var companyAdapter: CompanyPickAdapter
 
-    /** Penanda dialog "akun belum terverifikasi" sedang/telah tampil. */
-    private var blockedDialogShown = false
-
     /** Jenis absen yang menunggu hasil selfie (in/out). Null = tidak ada. */
     private var pendingAttendanceType: String? = null
 
@@ -117,11 +114,13 @@ class StudentHomeActivity : AppCompatActivity() {
             val notifCompanyName = notice?.companyName
                 ?: (state as? HomeUiState.Loaded)?.company?.name.orEmpty()
             val notifReason = notice?.reason.orEmpty()
-            val pending = state is HomeUiState.PendingVerification
+            // Menunggu verifikasi ATAU ditolak prodi: keduanya mode terbatas
+            // (hanya Beranda & Profil yang boleh dibuka).
+            val accountLimited = state is HomeUiState.PendingVerification
             StudentNav.setup(
                 binding.homeMenuBar, this, R.id.nav_home, uid, companyId,
                 notifStatus, notifCompanyName, notifReason,
-                accountPending = pending
+                accountLimited = accountLimited
             )
         }
         viewModel.state.observe(this) { refreshNav() }
@@ -177,7 +176,7 @@ class StudentHomeActivity : AppCompatActivity() {
                 is HomeUiState.Loading -> binding.loadingBar.visibility = View.VISIBLE
                 is HomeUiState.PendingVerification -> {
                     binding.loadingBar.visibility = View.GONE
-                    renderPendingVerification(state.user)
+                    renderPendingVerification(state.user, state.rejected)
                 }
                 is HomeUiState.Loaded -> {
                     binding.loadingBar.visibility = View.GONE
@@ -194,25 +193,6 @@ class StudentHomeActivity : AppCompatActivity() {
                     binding.loadingBar.visibility = View.GONE
                     binding.swipeRefresh.isRefreshing = false
                     Toast.makeText(this, state.message, Toast.LENGTH_LONG).show()
-                }
-                is HomeUiState.AccountBlocked -> {
-                    binding.loadingBar.visibility = View.GONE
-                    if (blockedDialogShown) return@observe
-                    blockedDialogShown = true
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle(getString(R.string.account_pending_title))
-                        .setMessage(
-                            getString(
-                                if (state.pending) R.string.account_pending_message
-                                else R.string.account_rejected_message
-                            )
-                        )
-                        .setCancelable(false)
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            startActivity(Intent(this, LoginActivity::class.java))
-                            finish()
-                        }
-                        .show()
                 }
             }
         }
@@ -410,7 +390,17 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.majorText.text = program
     }
 
-    private fun renderPendingVerification(user: com.example.sixtern.data.model.SixternUser) {
+    /**
+     * Kartu status akun untuk mahasiswa yang belum disetujui prodi:
+     * - masih menunggu verifikasi: ikon jam + teks menunggu verifikasi;
+     * - sudah DITOLAK prodi: ikon peringatan merah + teks penolakan.
+     * Keduanya tetap bisa melengkapi profil (mode terbatas); pemilihan tempat
+     * magang, logbook, dan nilai baru terbuka setelah prodi menyetujui.
+     */
+    private fun renderPendingVerification(
+        user: com.example.sixtern.data.model.SixternUser,
+        rejected: Boolean
+    ) {
         // Kartu sapaan (nama, avatar, NIM, kampus, prodi) dirender dari data user
         // lewat satu pintu yang sama seperti mode dashboard.
         renderIdentity(user)
@@ -419,6 +409,36 @@ class StudentHomeActivity : AppCompatActivity() {
         binding.applicationNoticeCard.visibility = View.GONE
         binding.internshipProgressGroup.visibility = View.GONE
         binding.verificationGroup.visibility = View.VISIBLE
+
+        val iconRes: Int
+        val accentRes: Int
+        val title: String
+        val messageRes: Int
+        if (rejected) {
+            iconRes = R.drawable.ic_prodi_pending
+            accentRes = R.color.sixtern_alert_red
+            title = getString(R.string.student_rejected_title)
+            messageRes = R.string.student_rejected_message
+        } else {
+            iconRes = R.drawable.ic_nav_clock
+            accentRes = R.color.login_button
+            title = getString(R.string.student_pending_title)
+            messageRes = R.string.student_pending_message
+        }
+        val accent = ContextCompat.getColor(this, accentRes)
+        binding.verificationIcon.setImageResource(iconRes)
+        binding.verificationIcon.imageTintList =
+            android.content.res.ColorStateList.valueOf(accent)
+        binding.verificationIcon.contentDescription = title
+        binding.verificationTitle.text = title
+        binding.verificationTitle.setTextColor(accent)
+        binding.verificationMessage.setText(messageRes)
+        // Akun ditolak: tombol tetap membuka form edit profil dengan label
+        // "Perbarui Profil" karena profilnya sudah pernah diisi.
+        binding.pendingEditProfileButton.setText(
+            if (rejected) R.string.student_rejected_edit_profile
+            else R.string.student_pending_edit_profile
+        )
     }
 
     /**

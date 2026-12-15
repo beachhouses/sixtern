@@ -42,6 +42,14 @@ data class SixternUser(
      */
     val accountStatus: String = ACCOUNT_VERIFIED
 ) {
+    /**
+     * True bila akun belum boleh memakai fitur penuh karena belum disetujui
+     * prodi: menunggu verifikasi (pending) ATAU ditolak prodi. Keduanya hanya
+     * boleh membuka Beranda (kartu status akun) dan tab Profil/edit profil.
+     */
+    val hasLimitedAccess: Boolean
+        get() = accountStatus == ACCOUNT_PENDING || accountStatus == ACCOUNT_REJECTED
+
     companion object {
         const val ROLE_MAHASISWA = "mahasiswa"
         const val ROLE_MENTOR = "mentor"
@@ -187,5 +195,19 @@ data class SixternUser(
         const val ACCOUNT_PENDING = "pending"
         const val ACCOUNT_VERIFIED = "verified"
         const val ACCOUNT_REJECTED = "rejected"
+
+        /**
+         * Aturan gerbang login berdasarkan status verifikasi prodi:
+         * - pending: mahasiswa & mentor tetap boleh masuk (mode terbatas),
+         *   akun prodi ditolak karena prodi tidak butuh verifikasi.
+         * - rejected: mahasiswa tetap boleh masuk untuk memperbarui profil
+         *   (mode terbatas), mentor yang ditolak belum boleh masuk.
+         * - verified / nilai lain (akun lama tanpa field) -> boleh masuk.
+         */
+        fun allowsSignIn(role: String, accountStatus: String): Boolean = when (accountStatus) {
+            ACCOUNT_PENDING -> role != ROLE_PRODI
+            ACCOUNT_REJECTED -> role == ROLE_MAHASISWA
+            else -> true
+        }
     }
 }

@@ -25,12 +25,16 @@ class AuthRepository(
         // Mahasiswa & mentor yang masih pending TETAP boleh masuk: aplikasi
         // mengarahkan mereka ke mode terbatas (mahasiswa: hanya melengkapi
         // profil; mentor: kartu menunggu verifikasi) sampai prodi menyetujui.
-        when (user.accountStatus) {
-            SixternUser.ACCOUNT_PENDING ->
-                if (user.role == SixternUser.ROLE_PRODI) {
-                    throw IllegalStateException("ACCOUNT_PENDING")
+        // Mahasiswa yang DITOLAK prodi juga tetap boleh masuk dengan mode
+        // terbatas yang sama agar profilnya masih bisa diperbarui.
+        if (!SixternUser.allowsSignIn(user.role, user.accountStatus)) {
+            throw IllegalStateException(
+                if (user.accountStatus == SixternUser.ACCOUNT_REJECTED) {
+                    "ACCOUNT_REJECTED"
+                } else {
+                    "ACCOUNT_PENDING"
                 }
-            SixternUser.ACCOUNT_REJECTED -> throw IllegalStateException("ACCOUNT_REJECTED")
+            )
         }
         return user
     }
