@@ -24,10 +24,7 @@ class LoginActivity : AppCompatActivity() {
         // Satu pintu: role TIDAK dipilih di login, ikut data Firestore user saat signIn.
 
         binding.loginButton.setOnClickListener {
-            viewModel.signIn(
-                binding.emailInput.text.toString(),
-                binding.passwordInput.text.toString()
-            )
+            validateAndSignIn()
         }
 
         binding.registerLink.setOnClickListener {
@@ -60,6 +57,35 @@ class LoginActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Validasi login tampil di field masing-masing (bukan toast), sama seperti
+     * form pendaftaran mahasiswa: email wajib berformat valid dan kata sandi
+     * terisi minimal 6 karakter. Pesan error muncul di bawah field yang salah
+     * dan field tersebut langsung difokuskan.
+     */
+    private fun validateAndSignIn() {
+        binding.emailInput.error = null
+        binding.passwordLayout.error = null
+
+        val email = binding.emailInput.text.toString()
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            binding.emailInput.error = emailError
+            binding.emailInput.requestFocus()
+            return
+        }
+
+        val password = binding.passwordInput.text.toString()
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            binding.passwordLayout.error = passwordError
+            binding.passwordInput.requestFocus()
+            return
+        }
+
+        viewModel.signIn(email, password)
     }
 
     private fun showLoading(loading: Boolean) {

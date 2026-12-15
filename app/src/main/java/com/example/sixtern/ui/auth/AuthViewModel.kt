@@ -38,6 +38,13 @@ class AuthViewModel(
             _state.value = AuthUiState.Error("Email dan kata sandi wajib diisi")
             return
         }
+        // Format email diperiksa sebelum memanggil Firebase agar pesan jelas
+        // (bukan error teknis "badly formatted email").
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            _state.value = AuthUiState.Error(emailError)
+            return
+        }
         _state.value = AuthUiState.Loading
         viewModelScope.launch {
             try {
@@ -66,17 +73,26 @@ class AuthViewModel(
         nim: String,
         companyId: String
     ) {
-        if (name.isBlank() || nim.isBlank()) {
-            _state.value = AuthUiState.Error("Nama dan NIM wajib diisi")
+        // Nama minimal 5 karakter, NIM tepat 9 digit angka, email berformat
+        // valid, dan kata sandi minimal 6 karakter. Aturan yang sama dipakai
+        // form daftar mentor (tanpa NIM).
+        val nameError = SixternUser.nameError(name)
+        if (nameError != null) {
+            _state.value = AuthUiState.Error(nameError)
             return
         }
-        // NIM wajib tepat 9 digit angka (tidak boleh huruf/simbol).
         if (!SixternUser.isValidNim(nim)) {
-            _state.value = AuthUiState.Error("NIM harus 9 digit angka")
+            _state.value = AuthUiState.Error("NIM harus ${SixternUser.NIM_LENGTH} digit angka")
             return
         }
-        if (email.isBlank() || password.length < 6) {
-            _state.value = AuthUiState.Error("Email wajib diisi dan kata sandi minimal 6 karakter")
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            _state.value = AuthUiState.Error(emailError)
+            return
+        }
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            _state.value = AuthUiState.Error(passwordError)
             return
         }
         // companyId boleh kosong: tempat magang dipilih nanti di dashboard.
@@ -99,12 +115,19 @@ class AuthViewModel(
         password: String,
         name: String
     ) {
-        if (name.isBlank()) {
-            _state.value = AuthUiState.Error("Nama wajib diisi")
+        val nameError = SixternUser.nameError(name)
+        if (nameError != null) {
+            _state.value = AuthUiState.Error(nameError)
             return
         }
-        if (email.isBlank() || password.length < 6) {
-            _state.value = AuthUiState.Error("Email wajib diisi dan kata sandi minimal 6 karakter")
+        val emailError = SixternUser.emailError(email)
+        if (emailError != null) {
+            _state.value = AuthUiState.Error(emailError)
+            return
+        }
+        val passwordError = SixternUser.passwordError(password)
+        if (passwordError != null) {
+            _state.value = AuthUiState.Error(passwordError)
             return
         }
         _state.value = AuthUiState.Loading

@@ -69,6 +69,53 @@ data class SixternUser(
             return clean.length == NIM_LENGTH && clean.all { it in '0'..'9' }
         }
 
+        /** Panjang minimal nama lengkap saat mendaftar (mahasiswa & mentor). */
+        const val MIN_NAME_LENGTH = 5
+
+        /** Panjang minimal kata sandi saat mendaftar (mahasiswa & mentor). */
+        const val MIN_PASSWORD_LENGTH = 6
+
+        /** Pola email standar: nama@domain.tld (tanpa spasi, TLD minimal 2 huruf). */
+        private val EMAIL_PATTERN =
+            Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
+        /** True bila [email] berformat email yang wajar (spasi di tepi diabaikan). */
+        fun isValidEmail(email: String?): Boolean =
+            EMAIL_PATTERN.matches(email?.trim().orEmpty())
+
+        /**
+         * Pesan kesalahan nama lengkap, null bila valid.
+         * Aturan sama untuk daftar mahasiswa dan daftar mentor: minimal
+         * [MIN_NAME_LENGTH] karakter setelah spasi tepi dibuang.
+         */
+        fun nameError(name: String?): String? {
+            val clean = name?.trim().orEmpty()
+            return when {
+                clean.isEmpty() -> "Nama lengkap wajib diisi"
+                clean.length < MIN_NAME_LENGTH ->
+                    "Nama lengkap minimal $MIN_NAME_LENGTH karakter"
+                else -> null
+            }
+        }
+
+        /** Pesan kesalahan email (kosong / format salah), null bila valid. */
+        fun emailError(email: String?): String? {
+            val clean = email?.trim().orEmpty()
+            return when {
+                clean.isEmpty() -> "Email wajib diisi"
+                !isValidEmail(clean) -> "Format email tidak valid (contoh: nama@email.com)"
+                else -> null
+            }
+        }
+
+        /** Pesan kesalahan kata sandi, null bila valid (minimal 6 karakter). */
+        fun passwordError(password: String?): String? = when {
+            password.isNullOrEmpty() -> "Kata sandi wajib diisi"
+            password.length < MIN_PASSWORD_LENGTH ->
+                "Kata sandi minimal $MIN_PASSWORD_LENGTH karakter"
+            else -> null
+        }
+
         /** Identitas kampus tetap (TI USU) — dipakai sebagai fallback tampilan. */
         const val DEFAULT_UNIVERSITY = "Universitas Sumatera Utara"
         const val DEFAULT_MAJOR = "Teknologi Informasi"
