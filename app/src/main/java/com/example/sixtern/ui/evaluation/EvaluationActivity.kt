@@ -33,7 +33,6 @@ class EvaluationActivity : AppCompatActivity() {
         setContentView(binding.root)
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         viewModel.load(uid)
-        binding.evalNav.itemIconTintList = null
         StudentNav.setup(binding.evalNav, this, R.id.nav_evaluation, uid)
         viewModel.companyId.observe(this) { companyId ->
             StudentNav.setup(binding.evalNav, this, R.id.nav_evaluation, uid, companyId)

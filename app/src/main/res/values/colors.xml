@@ -43,7 +43,12 @@
     <color name="login_button_text">#FFFFFFFF</color>
     <color name="login_badge_bg">#FFDBE4FF</color>
     <color name="login_badge_text">#FF00236F</color>
-    <color name="nav_active_bg">#1A00236F</color>
+    <!-- Bottom navigation (revisi 15 Des 2026): bar hitam, item aktif biru,
+         item non-aktif abu terang, ripple biru transparan. -->
+    <color name="nav_bar_black">#FF000000</color>
+    <color name="nav_item_active">#FF2196F3</color>
+    <color name="nav_item_inactive">#FFC3CBDA</color>
+    <color name="nav_active_bg">#332196F3</color>
 
     <!-- Status chip peserta magang (badge/alert disesuaikan tema navy):
          pending = navy muda, diterima = hijau sukses, ditolak = merah -->

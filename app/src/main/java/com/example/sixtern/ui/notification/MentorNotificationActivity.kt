@@ -167,7 +167,6 @@ class MentorNotificationActivity : AppCompatActivity() {
         binding.logbookRecycler.layoutManager = LinearLayoutManager(this)
         binding.logbookRecycler.adapter = logbookAdapter
 
-        binding.mentorNav.itemIconTintList = null
         MentorNav.setup(binding.mentorNav, this, R.id.nav_notification, uid, name)
         // Halaman notifikasi dibuka -> catat waktu lihat agar badge hilang.
         com.example.sixtern.util.NotificationPrefs.markSeen(this, uid)

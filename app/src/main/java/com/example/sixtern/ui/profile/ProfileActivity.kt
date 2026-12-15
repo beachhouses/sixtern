@@ -64,7 +64,6 @@ class ProfileActivity : AppCompatActivity() {
         setContentView(binding.root)
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         viewModel.load(uid)
-        binding.profileNav.itemIconTintList = null
         StudentNav.setup(binding.profileNav, this, R.id.nav_profile, uid)
         viewModel.state.observe(this) { state ->
             binding.swipeRefresh.isRefreshing = false

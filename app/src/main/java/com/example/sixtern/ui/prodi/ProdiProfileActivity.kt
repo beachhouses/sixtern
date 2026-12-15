@@ -123,7 +123,6 @@ class ProdiProfileActivity : AppCompatActivity() {
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         val name = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
-        binding.prodiNav.itemIconTintList = null
         ProdiNav.setup(binding.prodiNav, this, R.id.nav_profile, uid, name)
 
         binding.accountNameText.text = name.ifBlank { "-" }
