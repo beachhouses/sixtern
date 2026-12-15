@@ -70,6 +70,13 @@ class ProfileActivity : AppCompatActivity() {
             binding.swipeRefresh.isRefreshing = false
             val user = state.user ?: return@observe
             renderProfile(user, state.company)
+            // Akun yang belum disetujui prodi (menunggu atau ditolak) masih
+            // boleh membuka Profil, tetapi nav lain tetap terkunci sama
+            // seperti aturan di beranda.
+            StudentNav.setup(
+                binding.profileNav, this, R.id.nav_profile, uid,
+                accountLimited = user.hasLimitedAccess
+            )
         }
         binding.editProfileButton.setOnClickListener {
             val intent = Intent(this, StudentProfileEditActivity::class.java)
@@ -98,8 +105,24 @@ class ProfileActivity : AppCompatActivity() {
         binding.emailText.text = user.email.trim().ifBlank { "-" }
         binding.roleText.text = roleLabel(user.role)
         renderAccountBadge(user.accountStatus)
+        // Akun yang belum disetujui prodi (menunggu ATAU ditolak) tetap bisa
+        // memperbarui profil, jadi keduanya menampilkan keterangan yang sama
+        // dengan teks berbeda sesuai statusnya.
         binding.accountPendingText.visibility =
-            if (user.accountStatus == SixternUser.ACCOUNT_PENDING) View.VISIBLE else View.GONE
+            if (user.hasLimitedAccess) View.VISIBLE else View.GONE
+        if (user.hasLimitedAccess) {
+            val rejected = user.accountStatus == SixternUser.ACCOUNT_REJECTED
+            binding.accountPendingText.setText(
+                if (rejected) R.string.student_rejected_profile_notice
+                else R.string.student_pending_profile_notice
+            )
+            binding.accountPendingText.setTextColor(
+                ContextCompat.getColor(
+                    this,
+                    if (rejected) R.color.sixtern_alert_red else R.color.login_button
+                )
+            )
+        }
 
         // Data Diri: identitas pendaftaran + semua field yang bisa diubah lewat
         // form Edit Profil (usia, nomor HP, bio, keahlian, portofolio, CV).
