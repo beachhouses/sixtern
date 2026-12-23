@@ -106,7 +106,6 @@ class MentorProfileActivity : AppCompatActivity() {
         val uid = intent.getStringExtra(LoginActivity.EXTRA_USER_ID).orEmpty()
         val name = intent.getStringExtra(LoginActivity.EXTRA_USER_NAME).orEmpty()
 
-        binding.mentorNav.itemIconTintList = null
         MentorNav.setup(binding.mentorNav, this, R.id.nav_account, uid, name)
         viewModel.load(uid)
         buildScheduleRows()

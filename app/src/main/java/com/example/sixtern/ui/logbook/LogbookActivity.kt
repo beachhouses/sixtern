@@ -50,7 +50,10 @@ class LogbookActivity : AppCompatActivity() {
         )
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
+<<<<<<< HEAD
         binding.logbookNav.itemIconTintList = null
+=======
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
         StudentNav.setup(binding.logbookNav, this, R.id.nav_logbook, studentId, companyId)
         viewModel.init(studentId, companyId)
         setupTabs()

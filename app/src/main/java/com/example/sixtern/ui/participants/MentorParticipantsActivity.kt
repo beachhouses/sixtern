@@ -173,7 +173,10 @@ class MentorParticipantsActivity : AppCompatActivity() {
         binding.participantsRecycler.layoutManager = LinearLayoutManager(this)
         binding.participantsRecycler.adapter = adapter
 
+<<<<<<< HEAD
         binding.mentorNav.itemIconTintList = null
+=======
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
         MentorNav.setup(binding.mentorNav, this, R.id.nav_participants, uid, name)
 
         setupChips()

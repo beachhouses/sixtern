@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<<<<<<< HEAD
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/login_card" />
     <corners android:radius="999dp" />
+=======
+<!-- Bar bottom navigation: hitam solid (revisi 15 Des 2026). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/nav_bar_black" />
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
 </shape>

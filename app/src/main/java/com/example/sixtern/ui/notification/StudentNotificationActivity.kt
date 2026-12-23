@@ -66,7 +66,10 @@ class StudentNotificationActivity : AppCompatActivity() {
         val companyName = intent.getStringExtra(EXTRA_COMPANY_NAME).orEmpty()
         val reason = intent.getStringExtra(EXTRA_REASON).orEmpty()
 
+<<<<<<< HEAD
         binding.studentNotifNav.itemIconTintList = null
+=======
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
         StudentNav.setup(binding.studentNotifNav, this, R.id.nav_notification, uid, companyId)
         // Halaman notifikasi dibuka -> catat waktu lihat & hapus badge.
         com.example.sixtern.util.NotificationPrefs.markSeen(this, uid)

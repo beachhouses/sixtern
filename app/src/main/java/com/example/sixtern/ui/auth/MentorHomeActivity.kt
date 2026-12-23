@@ -134,7 +134,10 @@ class MentorHomeActivity : AppCompatActivity() {
         // baris identitas bertingkat), jadi diisi lewat helper yang sama.
         renderGreetingCard()
 
+<<<<<<< HEAD
         binding.mentorNav.itemIconTintList = null
+=======
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
         MentorNav.setup(binding.mentorNav, this, R.id.nav_home, uid, name)
 
         // Pull-to-refresh: muat ulang beranda mentor.

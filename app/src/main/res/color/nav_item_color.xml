@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<<<<<<< HEAD
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/login_button" android:state_checked="true" />
     <item android:color="@color/login_text_secondary" />
+=======
+<!-- Warna ikon & label bottom nav: aktif biru, non-aktif abu terang di atas bar hitam. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/nav_item_active" android:state_checked="true" />
+    <item android:color="@color/nav_item_inactive" />
+>>>>>>> 031499244d3cc7cf41fb8b376d78aa6853a1e364
 </selector>
